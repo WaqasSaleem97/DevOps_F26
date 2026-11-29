@@ -847,30 +847,29 @@ sudo apt update -y
 sudo apt install -y nodejs npm
 ```
 
-1. Publish MongoDB on host port `27017`. The Task 5 container was created without a host port mapping, so recreate it for the host application. First, stop and rename the existing container:
+1. Publish MongoDB on host port `27017`. The Task 5 container was created without a host port mapping, so recreate it for the host application. First, stop and remove the existing demo container:
 
    ```bash
    docker stop mongodb
    ```
 
    ```bash
-   docker rename mongodb mongodb-task5
+   docker rm mongodb
    ```
 
-   Start a replacement named `mongodb` with the port mapping and the same database files:
+   Start MongoDB again with the port mapping:
 
    ```bash
    docker run -d \
      -p 27017:27017 \
      -e MONGO_INITDB_ROOT_USERNAME=admin \
      -e MONGO_INITDB_ROOT_PASSWORD=password \
-     --volumes-from mongodb-task5 \
      --name mongodb \
      --network mongo-network \
      mongo
    ```
 
-   `--volumes-from mongodb-task5` reuses the stopped container's database volumes. Leave `mongodb-task5` stopped while the replacement is running. `-p 27017:27017` lets the host application connect through `localhost:27017`.
+   `-p 27017:27017` lets the host application connect through `localhost:27017`.
 
    Allow MongoDB to initialize, then restart mongo-express so it reconnects to the replacement:
 
@@ -878,7 +877,7 @@ sudo apt install -y nodejs npm
    docker restart mongo-express
    ```
 
-   - Screenshot as `task6_mongodb_port.png`, showing **all four commands in one screenshot**, including the `27017:27017` mapping, reused volumes and the returned container names and ID.
+   - Screenshot as `task6_mongodb_port.png`, showing **all four commands in one screenshot**: stop MongoDB, remove its container, start it with `27017:27017`, and restart mongo-express. Include the returned container names and ID.
 
 2. Stop the web container from Task 2 to free host port `3000`:
 
@@ -1002,7 +1001,6 @@ Save your files and screenshots for Tasks 1–6 now. Include the bonus task file
 - [Docker: Bridge networks and container name resolution](https://docs.docker.com/engine/network/drivers/bridge/)
 - [Docker: Run interactive containers](https://docs.docker.com/reference/cli/docker/container/run/)
 - [Docker: Inspect a network](https://docs.docker.com/reference/cli/docker/network/inspect/)
-- [Docker: Reuse volumes from another container](https://docs.docker.com/reference/cli/docker/container/run/#mount-volumes-from-container---volumes-from)
 - [Node.js application repository](https://github.com/WaqasSaleem97/nodejs-app)
 - [Node.js application server configuration](https://github.com/WaqasSaleem97/nodejs-app/blob/main/app/server.js)
 - [npm: Install dependencies](https://docs.npmjs.com/cli/v11/commands/npm-install/)
