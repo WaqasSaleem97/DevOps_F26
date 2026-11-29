@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab08`  
 **Screenshot directory:** `Labs/Lab08/screenshots`
 
-Write Dockerfiles using Ubuntu. First, build an image that prints a text file. Then build an image that serves a small HTML page on port `3000`. Compare how `CMD` and `ENTRYPOINT` handle arguments passed to `docker run`, then connect containers using a Docker network. Run MongoDB and mongo-express together on a shared network, then connect a Node.js application running on the Ubuntu host to MongoDB. The bonus task publishes a Docker image to AWS ECR.
+Write Dockerfiles using Ubuntu. First, build an image that prints a text file. Then build an image that serves a small HTML page on port `3000`. Compare how `CMD` and `ENTRYPOINT` handle arguments passed to `docker run`, then connect containers using a Docker network. Run MongoDB and mongo-express together on a shared network, then connect a Node.js application running on the Ubuntu host to MongoDB and package the app as a Docker image. The bonus task publishes a Docker image to AWS ECR.
 
 ```text
 DevOps/
@@ -60,6 +60,9 @@ DevOps/
             ├── task6_npm_install.png
             ├── task6_app_running.png
             ├── task6_webpage.png
+            ├── task6_container_server_js.png
+            ├── task6_image_build.png
+            ├── task6_container_webpage.png
             ├── bonus_aws_cli_version.png
             ├── bonus_ecr_repository.png
             ├── bonus_ecr_login.png
@@ -81,7 +84,7 @@ By the end of this lab, you will be able to:
 - Compare `CMD` and `ENTRYPOINT` by running images with and without extra arguments.
 - Create a Docker network, test container communication by name, reconnect a container and clean up the network.
 - Run MongoDB and mongo-express on the same network and pass database credentials as container environment variables.
-- Configure and run a Node.js application on the Ubuntu host using a published MongoDB port.
+- Configure and run a Node.js application on the Ubuntu host, then build and run its Docker image using the database container name.
 - In the bonus task, install the AWS CLI and push a Docker image to a private ECR repository.
 
 ## Prerequisites
@@ -103,7 +106,7 @@ By the end of this lab, you will be able to:
 - [Bonus Task: Publish a Docker Image to AWS ECR](#bonus-task-publish-a-docker-image-to-aws-ecr)
 - [Task 4: Connect Containers with a Docker Network](#task-4-connect-containers-with-a-docker-network)
 - [Task 5: Run MongoDB and mongo-express on a Docker Network](#task-5-run-mongodb-and-mongo-express-on-a-docker-network)
-- [Task 6: Run the Node.js App on the Ubuntu Host](#task-6-run-the-nodejs-app-on-the-ubuntu-host)
+- [Task 6: Run the Node.js App on the Host and in Docker](#task-6-run-the-nodejs-app-on-the-host-and-in-docker)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -137,7 +140,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 8 requires these 33 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
+Lab 8 requires these 36 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
 
 ```text
 task1_dockerfile.png
@@ -173,6 +176,9 @@ task6_server_js.png
 task6_npm_install.png
 task6_app_running.png
 task6_webpage.png
+task6_container_server_js.png
+task6_image_build.png
+task6_container_webpage.png
 ```
 
 If you complete the bonus task, also save these 6 bonus screenshots in the same directory:
@@ -833,9 +839,9 @@ Run a MongoDB database and its mongo-express administration interface as two con
 
 ---
 
-## Task 6: Run the Node.js App on the Ubuntu Host
+## Task 6: Run the Node.js App on the Host and in Docker
 
-Run the application directly on your Ubuntu host and connect it to the MongoDB container from Task 5.
+First run the application directly on your Ubuntu host, then build and run it as a Docker image. Both versions connect to the MongoDB container from Task 5.
 
 If Node.js and npm are not installed on the Ubuntu host, install them first. No installation screenshot is required:
 
@@ -949,6 +955,59 @@ sudo apt install -y nodejs npm
 
    - Screenshot as `task6_webpage.png`, showing the running **User profile** app, the browser address bar with `http://<server-ip>:3000`, and your Ubuntu terminal showing the running Node.js application beside the browser.
 
+7. Return to the terminal running `node server.js` and press **Ctrl+C** to stop the host application and free port `3000`.
+
+   Open `~/nodejs-app/app/server.js` again. Change the host connection:
+
+   ```javascript
+   let mongoUrlLocal = "mongodb://admin:password@localhost:27017";
+   ```
+
+   To the container connection:
+
+   ```javascript
+   let mongoUrlLocal = "mongodb://admin:password@mongodb:27017";
+   ```
+
+   Save the file. Inside the application container, `mongodb` is the database container's name on `mongo-network`.
+
+   - Screenshot as `task6_container_server_js.png`, showing the saved `mongoUrlLocal` line with `mongodb:27017` and your Ubuntu terminal prompt.
+
+8. Move to the repository root, where its Dockerfile is located:
+
+   ```bash
+   cd ~/nodejs-app
+   ```
+
+   Build the application image:
+
+   ```bash
+   docker build -t my-app:1.0 .
+   ```
+
+   Build from this directory because the Dockerfile copies the `app` directory into the image. The final `.` selects the current directory as the build context.
+
+   - Screenshot as `task6_image_build.png`, showing the directory change, the build command and its successful result for `my-app:1.0`. Capture the build output separately.
+
+9. Run the image on the same network as MongoDB:
+
+   ```bash
+   docker run -d \
+     -p 3000:3000 \
+     -e ME_CONFIG_MONGODB_ADMINUSERNAME=admin \
+     -e ME_CONFIG_MONGODB_ADMINPASSWORD=password \
+     -e ME_CONFIG_MONGODB_SERVER=mongodb \
+     --network mongo-network \
+     --name my-app \
+     my-app:1.0
+   ```
+
+   This app connects using the `mongoUrlLocal` line edited above. The current `server.js` does not read the `ME_CONFIG_MONGODB_*` variables; the command passes those values into the container.
+
+   In your browser, refresh `http://<server-ip>:3000`. Confirm that the **User profile** app now loads from the Docker container.
+
+   - Screenshot as `task6_container_webpage.png`, showing the **User profile** page and its address bar on port `3000` beside your Ubuntu terminal with the complete `docker run` command and returned container ID. Capture the run command and browser page together in **one screenshot**.
+
 **Screenshot Required:**
 
 - `task6_mongodb_port.png`
@@ -957,6 +1016,9 @@ sudo apt install -y nodejs npm
 - `task6_npm_install.png`
 - `task6_app_running.png`
 - `task6_webpage.png`
+- `task6_container_server_js.png`
+- `task6_image_build.png`
+- `task6_container_webpage.png`
 
 ---
 
@@ -970,6 +1032,7 @@ sudo apt install -y nodejs npm
 - You used `app-net` to access NGINX by container name from Alpine and Ubuntu, inspected and reconnected the network, then removed the task's containers and network.
 - You pulled `mongo` and `mongo-express`, created `mongo-network`, started both containers and signed in to the mongo-express web interface on port `8081`.
 - You published MongoDB on port `27017`, changed `mongoUrlLocal` to `localhost`, installed the Node.js app dependencies and viewed the app on port `3000`.
+- You changed the connection hostname to `mongodb`, built `my-app:1.0` and ran the application on `mongo-network` with its web port published as `3000:3000`.
 - If you completed the bonus task, you installed the AWS CLI and published `my-app:latest` to your private ECR repository.
 
 ## Final Submission Checklist
@@ -977,14 +1040,15 @@ sudo apt install -y nodejs npm
 - [ ] Task 1 contains my `Dockerfile` and `myfile`.
 - [ ] Task 2 contains my `Dockerfile` with `ENV PAGE_TITLE` and `RUN echo` to generate `index.html` inside the image.
 - [ ] Task 3 contains separate `cmd/Dockerfile` and `entrypoint/Dockerfile` files.
-- [ ] All four Docker images built successfully with the required tags.
+- [ ] All five required Docker images built successfully with the required tags.
 - [ ] The first container printed both lines and its logs show the same output.
 - [ ] Task 2 evidence shows `my-ubuntu-web` serving its page on port `3000` before that container is stopped in Task 6.
 - [ ] Task 3 shows the default `CMD`, its replacement by `ls -l`, and both `ENTRYPOINT` runs.
 - [ ] Task 4 shows successful ping and HTTP requests to `nginx` from Alpine and Ubuntu, plus network inspection and cleanup.
 - [ ] Task 5 shows both images, `mongo-network`, the two container-start commands with their returned IDs and the mongo-express page after login on port `8081`.
 - [ ] Task 6 shows the published MongoDB port, application clone, `server.js` edit, dependency installation, server startup and the app in the browser on port `3000`.
-- [ ] All 33 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
+- [ ] Task 6 also shows the `mongodb` connection line, a successful `my-app:1.0` build and the app running in Docker on port `3000`.
+- [ ] All 36 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
 - [ ] If I completed the bonus task, `bonus-ecr/Dockerfile` and all six bonus screenshots are saved, including ECR evidence of `my-app:latest`.
 - [ ] My complete `DevOps/Labs/Lab08` directory is visible on GitHub.
 
@@ -995,6 +1059,7 @@ Save your files and screenshots for Tasks 1–6 now. Include the bonus task file
 ## Official References
 
 - [Docker: Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
+- [Docker: Build context](https://docs.docker.com/build/concepts/context/)
 - [Docker: How CMD and ENTRYPOINT interact](https://docs.docker.com/reference/dockerfile/#understand-how-cmd-and-entrypoint-interact)
 - [Docker: Container logs](https://docs.docker.com/reference/cli/docker/container/logs/)
 - [Docker: Port publishing and mapping](https://docs.docker.com/engine/network/port-publishing/)
@@ -1003,6 +1068,7 @@ Save your files and screenshots for Tasks 1–6 now. Include the bonus task file
 - [Docker: Inspect a network](https://docs.docker.com/reference/cli/docker/network/inspect/)
 - [Node.js application repository](https://github.com/WaqasSaleem97/nodejs-app)
 - [Node.js application server configuration](https://github.com/WaqasSaleem97/nodejs-app/blob/main/app/server.js)
+- [Node.js application Dockerfile](https://github.com/WaqasSaleem97/nodejs-app/blob/main/Dockerfile)
 - [npm: Install dependencies](https://docs.npmjs.com/cli/v11/commands/npm-install/)
 - [MongoDB: Docker image and initialization variables](https://hub.docker.com/_/mongo)
 - [mongo-express: Docker usage and connection settings](https://github.com/mongo-express/mongo-express#usage-docker)
