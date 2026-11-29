@@ -53,6 +53,7 @@ DevOps/
             ├── task5_mongo_express_pull.png
             ├── task5_images_network.png
             ├── task5_containers_run.png
+            ├── task5_mongo_express_webpage.png
             ├── bonus_aws_cli_version.png
             ├── bonus_ecr_repository.png
             ├── bonus_ecr_login.png
@@ -129,7 +130,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 8 requires these 26 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
+Lab 8 requires these 27 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
 
 ```text
 task1_dockerfile.png
@@ -158,6 +159,7 @@ task5_mongo_pull.png
 task5_mongo_express_pull.png
 task5_images_network.png
 task5_containers_run.png
+task5_mongo_express_webpage.png
 ```
 
 If you complete the bonus task, also save these 6 bonus screenshots in the same directory:
@@ -725,7 +727,7 @@ Create a network named `app-net` and use the container name `nginx` to communica
 
 ## Task 5: Run MongoDB and mongo-express on a Docker Network
 
-Run a MongoDB database and its mongo-express administration interface as two containers on `mongo-network`. Use the demo username `admin` and password `password` for this exercise.
+Run a MongoDB database and its mongo-express administration interface as two containers on `mongo-network`. Use the demo MongoDB username `admin` and password `password` for this exercise.
 
 1. Pull the MongoDB image:
 
@@ -788,17 +790,25 @@ Run a MongoDB database and its mongo-express administration interface as two con
      -e ME_CONFIG_MONGODB_ADMINUSERNAME=admin \
      -e ME_CONFIG_MONGODB_ADMINPASSWORD=password \
      -e ME_CONFIG_MONGODB_SERVER=mongodb \
-     -e ME_CONFIG_MONGODB_URL="mongodb://admin:password@mongodb:27017/?authSource=admin" \
      --network mongo-network \
      --name mongo-express \
      mongo-express
    ```
 
-   Keep the URL line as well as the separate settings shown above. Current [mongo-express configuration](https://github.com/mongo-express/mongo-express#usage-docker) uses `ME_CONFIG_MONGODB_URL`; the URL provides the same username, password and container name and authenticates against the `admin` database. The separate `ME_CONFIG_MONGODB_ADMINUSERNAME`, `ME_CONFIG_MONGODB_ADMINPASSWORD` and `ME_CONFIG_MONGODB_SERVER` settings are used by older versions.
-
    Both containers use `mongo-network`, so mongo-express can reach the database by the name `mongodb`. `-p 8081:8081` publishes the mongo-express web port on your Ubuntu host.
 
    - Screenshot as `task5_containers_run.png`, showing **both container-start commands in one screenshot**, including their environment variables, network and container names, and the two returned container IDs.
+
+5. In your browser, open `http://<server-ip>:8081`. Replace `<server-ip>` with the IP address of your Ubuntu server.
+
+   When the browser asks you to sign in, enter the mongo-express web credentials:
+
+   - **Username:** `admin`
+   - **Password:** `pass`
+
+   These are the default mongo-express web login values. MongoDB's database credentials remain `admin` / `password`. After signing in, wait for the mongo-express administration page to load.
+
+   - Screenshot as `task5_mongo_express_webpage.png`, showing the mongo-express administration page **after a successful login**, the browser address bar with `http://<server-ip>:8081`, and your Ubuntu terminal prompt beside the browser. Save and include this screenshot in your `Labs/Lab08/screenshots/` submission.
 
 **Screenshot Required:**
 
@@ -806,6 +816,7 @@ Run a MongoDB database and its mongo-express administration interface as two con
 - `task5_mongo_express_pull.png`
 - `task5_images_network.png`
 - `task5_containers_run.png`
+- `task5_mongo_express_webpage.png`
 
 ---
 
@@ -823,7 +834,7 @@ Continue
 - You published port `3000` and viewed the running container's webpage in a browser.
 - You replaced `CMD` with `ls -l` and appended `goodbye` to an `ENTRYPOINT` command.
 - You used `app-net` to access NGINX by container name from Alpine and Ubuntu, inspected and reconnected the network, then removed the task's containers and network.
-- You pulled `mongo` and `mongo-express`, created `mongo-network`, and started both containers using matching database credentials.
+- You pulled `mongo` and `mongo-express`, created `mongo-network`, started both containers and signed in to the mongo-express web interface on port `8081`.
 - If you completed the bonus task, you installed the AWS CLI and published `my-app:latest` to your private ECR repository.
 
 ## Final Submission Checklist
@@ -836,8 +847,8 @@ Continue
 - [ ] `my-ubuntu-web` is running and the webpage is visible on port `3000`.
 - [ ] Task 3 shows the default `CMD`, its replacement by `ls -l`, and both `ENTRYPOINT` runs.
 - [ ] Task 4 shows successful ping and HTTP requests to `nginx` from Alpine and Ubuntu, plus network inspection and cleanup.
-- [ ] Task 5 shows both images, `mongo-network` and the two container-start commands with their returned IDs.
-- [ ] All 26 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
+- [ ] Task 5 shows both images, `mongo-network`, the two container-start commands with their returned IDs and the mongo-express page after login on port `8081`.
+- [ ] All 27 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
 - [ ] If I completed the bonus task, `bonus-ecr/Dockerfile` and all six bonus screenshots are saved, including ECR evidence of `my-app:latest`.
 - [ ] My complete `DevOps/Labs/Lab08` directory is visible on GitHub.
 
