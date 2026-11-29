@@ -1,4 +1,4 @@
-# Lab 8: Docker Images, Container Networking, and Amazon ECR
+# Lab 8: Building, Networking, and Publishing Docker Applications
 
 **Execution environment:** Your assigned Ubuntu server  
 **Submission repository:** `DevOps`  
