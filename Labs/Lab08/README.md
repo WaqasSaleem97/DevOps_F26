@@ -54,10 +54,7 @@ DevOps/
             ├── task5_images_network.png
             ├── task5_containers_run.png
             ├── task5_mongo_express_webpage.png
-            ├── task6_mongodb_port.png
-            ├── task6_repository_clone.png
             ├── task6_server_js.png
-            ├── task6_npm_install.png
             ├── task6_app_running.png
             ├── task6_webpage.png
             ├── task6_container_server_js.png
@@ -140,7 +137,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 8 requires these 36 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
+Lab 8 requires these 33 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
 
 ```text
 task1_dockerfile.png
@@ -170,10 +167,7 @@ task5_mongo_express_pull.png
 task5_images_network.png
 task5_containers_run.png
 task5_mongo_express_webpage.png
-task6_mongodb_port.png
-task6_repository_clone.png
 task6_server_js.png
-task6_npm_install.png
 task6_app_running.png
 task6_webpage.png
 task6_container_server_js.png
@@ -883,8 +877,6 @@ sudo apt install -y nodejs npm
    docker restart mongo-express
    ```
 
-   - Screenshot as `task6_mongodb_port.png`, showing **all four commands in one screenshot**: stop MongoDB, remove its container, start it with `27017:27017`, and restart mongo-express. Include the returned container names and ID.
-
 2. Stop the web container from Task 2 to free host port `3000`:
 
    ```bash
@@ -904,8 +896,6 @@ sudo apt install -y nodejs npm
    ```bash
    cd nodejs-app/app
    ```
-
-   - Screenshot as `task6_repository_clone.png`, showing the stop command, clone command and successful clone output, and the terminal in the `nodejs-app/app` directory in **one screenshot**.
 
 3. Open `server.js` in your editor. Find this line:
 
@@ -930,8 +920,6 @@ sudo apt install -y nodejs npm
    ```
 
    Wait for the installation to finish.
-
-   - Screenshot as `task6_npm_install.png`, showing the command and its completed installation output. Use a separate screenshot because this output can be long.
 
 5. Start the application:
 
@@ -1007,10 +995,7 @@ sudo apt install -y nodejs npm
 
 **Screenshot Required:**
 
-- `task6_mongodb_port.png`
-- `task6_repository_clone.png`
 - `task6_server_js.png`
-- `task6_npm_install.png`
 - `task6_app_running.png`
 - `task6_webpage.png`
 - `task6_container_server_js.png`
@@ -1043,9 +1028,9 @@ sudo apt install -y nodejs npm
 - [ ] Task 3 shows the default `CMD`, its replacement by `ls -l`, and both `ENTRYPOINT` runs.
 - [ ] Task 4 shows successful ping and HTTP requests to `nginx` from Alpine and Ubuntu, plus network inspection and cleanup.
 - [ ] Task 5 shows both images, `mongo-network`, the two container-start commands with their returned IDs and the mongo-express page after login on port `8081`.
-- [ ] Task 6 shows the published MongoDB port, application clone, `server.js` edit, dependency installation, server startup and the app in the browser on port `3000`.
+- [ ] Task 6 screenshots show the `localhost` connection line, host server startup and the app in the browser on port `3000`.
 - [ ] Task 6 also shows the `mongodb` connection line, a successful `my-app:1.0` build and the app running in Docker on port `3000`.
-- [ ] All 36 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
+- [ ] All 33 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
 - [ ] If I completed the bonus task, `bonus-ecr/Dockerfile` and all six bonus screenshots are saved, including ECR evidence of `my-app:latest`.
 - [ ] My complete `DevOps/Labs/Lab08` directory is visible on GitHub.
 
