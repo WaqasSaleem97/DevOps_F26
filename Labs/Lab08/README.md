@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab08`  
 **Screenshot directory:** `Labs/Lab08/screenshots`
 
-Write Dockerfiles using Ubuntu. First, build an image that prints a text file. Then build an image that serves a small HTML page on port `3000`. Compare how `CMD` and `ENTRYPOINT` handle arguments passed to `docker run`, then connect containers using a Docker network. The bonus task publishes a Docker image to AWS ECR.
+Write Dockerfiles using Ubuntu. First, build an image that prints a text file. Then build an image that serves a small HTML page on port `3000`. Compare how `CMD` and `ENTRYPOINT` handle arguments passed to `docker run`, then connect containers using a Docker network. Run MongoDB and mongo-express together on a shared network. The bonus task publishes a Docker image to AWS ECR.
 
 ```text
 DevOps/
@@ -49,6 +49,10 @@ DevOps/
             ├── task4_ubuntu_ping.png
             ├── task4_network_inspect.png
             ├── task4_network_cleanup.png
+            ├── task5_mongo_pull.png
+            ├── task5_mongo_express_pull.png
+            ├── task5_images_network.png
+            ├── task5_containers_run.png
             ├── bonus_aws_cli_version.png
             ├── bonus_ecr_repository.png
             ├── bonus_ecr_login.png
@@ -69,6 +73,7 @@ By the end of this lab, you will be able to:
 - Keep a container running by starting a web server as its main application.
 - Compare `CMD` and `ENTRYPOINT` by running images with and without extra arguments.
 - Create a Docker network, test container communication by name, reconnect a container and clean up the network.
+- Run MongoDB and mongo-express on the same network and pass database credentials as container environment variables.
 - In the bonus task, install the AWS CLI and push a Docker image to a private ECR repository.
 
 ## Prerequisites
@@ -77,7 +82,7 @@ By the end of this lab, you will be able to:
 - Use your registered GitHub username as your Ubuntu username and `ubuntu` as your hostname.
 - Have internet access for the Ubuntu image, package installation and the image downloaded by `ADD`.
 - Have a text editor, browser and access to your existing `DevOps` repository.
-- Port `3000` must be free on your Ubuntu server and reachable from your browser.
+- Ports `3000` and `8081` must be free on your Ubuntu server and reachable from your browser.
 
 ## Task List
 
@@ -89,7 +94,8 @@ By the end of this lab, you will be able to:
 - [Task 3: Compare CMD and ENTRYPOINT](#task-3-compare-cmd-and-entrypoint)
 - [Bonus Task: Publish a Docker Image to AWS ECR](#bonus-task-publish-a-docker-image-to-aws-ecr)
 - [Task 4: Connect Containers with a Docker Network](#task-4-connect-containers-with-a-docker-network)
-- [Task 5](#task-5)
+- [Task 5: Run MongoDB and mongo-express on a Docker Network](#task-5-run-mongodb-and-mongo-express-on-a-docker-network)
+- [Task 6](#task-6)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -123,7 +129,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 8 requires these 22 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
+Lab 8 requires these 26 guided-task screenshots. Save them inside `Labs/Lab08/screenshots/` using the exact filenames below:
 
 ```text
 task1_dockerfile.png
@@ -148,6 +154,10 @@ task4_ubuntu_http.png
 task4_ubuntu_ping.png
 task4_network_inspect.png
 task4_network_cleanup.png
+task5_mongo_pull.png
+task5_mongo_express_pull.png
+task5_images_network.png
+task5_containers_run.png
 ```
 
 If you complete the bonus task, also save these 6 bonus screenshots in the same directory:
@@ -713,7 +723,93 @@ Create a network named `app-net` and use the container name `nginx` to communica
 
 ---
 
-## Task 5
+## Task 5: Run MongoDB and mongo-express on a Docker Network
+
+Run a MongoDB database and its mongo-express administration interface as two containers on `mongo-network`. Use the demo username `admin` and password `password` for this exercise.
+
+1. Pull the MongoDB image:
+
+   ```bash
+   docker pull mongo
+   ```
+
+   Wait for the download to complete.
+
+   - Screenshot as `task5_mongo_pull.png`, showing the pull command and its successful completion. The download can produce many lines, so capture its relevant completion output separately.
+
+2. Pull the mongo-express image:
+
+   ```bash
+   docker pull mongo-express
+   ```
+
+   Wait for this download to complete as well.
+
+   - Screenshot as `task5_mongo_express_pull.png`, showing the pull command and its successful completion in a separate screenshot.
+
+3. List the images:
+
+   ```bash
+   docker images
+   ```
+
+   Find both `mongo` and `mongo-express` with the tag `latest`. Create the network:
+
+   ```bash
+   docker network create mongo-network
+   ```
+
+   List the networks to confirm that it was created:
+
+   ```bash
+   docker network ls
+   ```
+
+   - Screenshot as `task5_images_network.png`, showing **all three commands in one screenshot**, including the `mongo` and `mongo-express` image entries, the new network ID and the `mongo-network` entry.
+
+4. Start MongoDB on the network:
+
+   ```bash
+   docker run -d \
+     -e MONGO_INITDB_ROOT_USERNAME=admin \
+     -e MONGO_INITDB_ROOT_PASSWORD=password \
+     --name mongodb \
+     --network mongo-network \
+     mongo
+   ```
+
+   The environment variables create the MongoDB root user. Allow MongoDB to initialize before starting mongo-express.
+
+   Start mongo-express on the same network:
+
+   ```bash
+   docker run -d \
+     -p 8081:8081 \
+     -e ME_CONFIG_MONGODB_ADMINUSERNAME=admin \
+     -e ME_CONFIG_MONGODB_ADMINPASSWORD=password \
+     -e ME_CONFIG_MONGODB_SERVER=mongodb \
+     -e ME_CONFIG_MONGODB_URL="mongodb://admin:password@mongodb:27017/?authSource=admin" \
+     --network mongo-network \
+     --name mongo-express \
+     mongo-express
+   ```
+
+   Keep the URL line as well as the separate settings shown above. Current [mongo-express configuration](https://github.com/mongo-express/mongo-express#usage-docker) uses `ME_CONFIG_MONGODB_URL`; the URL provides the same username, password and container name and authenticates against the `admin` database. The separate `ME_CONFIG_MONGODB_ADMINUSERNAME`, `ME_CONFIG_MONGODB_ADMINPASSWORD` and `ME_CONFIG_MONGODB_SERVER` settings are used by older versions.
+
+   Both containers use `mongo-network`, so mongo-express can reach the database by the name `mongodb`. `-p 8081:8081` publishes the mongo-express web port on your Ubuntu host.
+
+   - Screenshot as `task5_containers_run.png`, showing **both container-start commands in one screenshot**, including their environment variables, network and container names, and the two returned container IDs.
+
+**Screenshot Required:**
+
+- `task5_mongo_pull.png`
+- `task5_mongo_express_pull.png`
+- `task5_images_network.png`
+- `task5_containers_run.png`
+
+---
+
+## Task 6
 
 Continue
 
@@ -727,6 +823,7 @@ Continue
 - You published port `3000` and viewed the running container's webpage in a browser.
 - You replaced `CMD` with `ls -l` and appended `goodbye` to an `ENTRYPOINT` command.
 - You used `app-net` to access NGINX by container name from Alpine and Ubuntu, inspected and reconnected the network, then removed the task's containers and network.
+- You pulled `mongo` and `mongo-express`, created `mongo-network`, and started both containers using matching database credentials.
 - If you completed the bonus task, you installed the AWS CLI and published `my-app:latest` to your private ECR repository.
 
 ## Final Submission Checklist
@@ -739,13 +836,14 @@ Continue
 - [ ] `my-ubuntu-web` is running and the webpage is visible on port `3000`.
 - [ ] Task 3 shows the default `CMD`, its replacement by `ls -l`, and both `ENTRYPOINT` runs.
 - [ ] Task 4 shows successful ping and HTTP requests to `nginx` from Alpine and Ubuntu, plus network inspection and cleanup.
-- [ ] All 22 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
+- [ ] Task 5 shows both images, `mongo-network` and the two container-start commands with their returned IDs.
+- [ ] All 26 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
 - [ ] If I completed the bonus task, `bonus-ecr/Dockerfile` and all six bonus screenshots are saved, including ECR evidence of `my-app:latest`.
 - [ ] My complete `DevOps/Labs/Lab08` directory is visible on GitHub.
 
 ## Submission
 
-Save your files and screenshots for Tasks 1–4 now. Include the bonus task files and screenshots if you complete it. Submit the URL of your own `DevOps/Labs/Lab08` directory after all Lab 8 tasks are published and completed.
+Save your files and screenshots for Tasks 1–5 now. Include the bonus task files and screenshots if you complete it. Submit the URL of your own `DevOps/Labs/Lab08` directory after all Lab 8 tasks are published and completed.
 
 ## Official References
 
@@ -756,6 +854,8 @@ Save your files and screenshots for Tasks 1–4 now. Include the bonus task file
 - [Docker: Bridge networks and container name resolution](https://docs.docker.com/engine/network/drivers/bridge/)
 - [Docker: Run interactive containers](https://docs.docker.com/reference/cli/docker/container/run/)
 - [Docker: Inspect a network](https://docs.docker.com/reference/cli/docker/network/inspect/)
+- [MongoDB: Docker image and initialization variables](https://hub.docker.com/_/mongo)
+- [mongo-express: Docker usage and connection settings](https://github.com/mongo-express/mongo-express#usage-docker)
 - [Python: Simple HTTP server](https://docs.python.org/3/library/http.server.html)
 - [Python: Public logo image used by ADD](https://www.python.org/static/community_logos/python-logo.png)
 - [AWS: Install AWS CLI v2 on Linux](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
