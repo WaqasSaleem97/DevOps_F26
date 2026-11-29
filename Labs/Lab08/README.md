@@ -994,17 +994,14 @@ sudo apt install -y nodejs npm
    ```bash
    docker run -d \
      -p 3000:3000 \
-     -e ME_CONFIG_MONGODB_ADMINUSERNAME=admin \
-     -e ME_CONFIG_MONGODB_ADMINPASSWORD=password \
-     -e ME_CONFIG_MONGODB_SERVER=mongodb \
      --network mongo-network \
      --name my-app \
      my-app:1.0
    ```
 
-   This app connects using the `mongoUrlLocal` line edited above. The current `server.js` does not read the `ME_CONFIG_MONGODB_*` variables; the command passes those values into the container.
+   This app connects to MongoDB using the `mongoUrlLocal` line edited above.
 
-   In your browser, refresh `http://<server-ip>:3000`. Confirm that the **User profile** app now loads from the Docker container.
+   Open your browser again and visit `http://<server-ip>:3000`. Replace `<server-ip>` with your Ubuntu server's IP address. Confirm that the **User profile** webpage loads from the Docker container, showing the profile picture, name, email and interests. If the page is already open, refresh it.
 
    - Screenshot as `task6_container_webpage.png`, showing the **User profile** page and its address bar on port `3000` beside your Ubuntu terminal with the complete `docker run` command and returned container ID. Capture the run command and browser page together in **one screenshot**.
 
