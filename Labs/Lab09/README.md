@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab09`  
 **Screenshot directory:** `Labs/Lab09/screenshots`
 
-Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container.
+Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container. Finally, use a named volume to keep a file available after its container is removed.
 
 ```text
 DevOps/
@@ -20,7 +20,8 @@ DevOps/
             ├── task1_volume_inspect.png
             ├── task1_container2_read.png
             ├── task2_anonymous_volume.png
-            └── task3_bind_mount.png
+            ├── task3_bind_mount.png
+            └── task4_named_volume.png
 ```
 
 The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
@@ -34,6 +35,7 @@ By the end of this lab, you will be able to:
 - Reuse a volume from a stopped container and verify that its data is still available.
 - Create an anonymous volume at runtime with `-v /data` and share it with another container.
 - Use a bind mount to write a file from a container and read it on the Ubuntu host.
+- Create a named volume and reuse its data after the first container is removed.
 
 ## Prerequisites
 
@@ -49,7 +51,8 @@ By the end of this lab, you will be able to:
 - [Task 1: Share a Docker Volume Between Containers](#task-1-share-a-docker-volume-between-containers)
 - [Task 2: Create and Reuse an Anonymous Volume](#task-2-create-and-reuse-an-anonymous-volume)
 - [Task 3: Share Host Files with a Bind Mount](#task-3-share-host-files-with-a-bind-mount)
-- [Task 4](#task-4)
+- [Task 4: Share Data Using a Named Volume](#task-4-share-data-using-a-named-volume)
+- [Task 5](#task-5)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -83,7 +86,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 9 requires these 6 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
+Lab 9 requires these 7 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
 
 ```text
 task1_image_build.png
@@ -92,6 +95,7 @@ task1_volume_inspect.png
 task1_container2_read.png
 task2_anonymous_volume.png
 task3_bind_mount.png
+task4_named_volume.png
 ```
 
 ---
@@ -351,7 +355,45 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
 
 ---
 
-## Task 4
+## Task 4: Share Data Using a Named Volume
+
+1. On your Ubuntu host, create a named volume called `shared-data`:
+
+   ```bash
+   docker volume create shared-data
+   ```
+
+2. Start a temporary Ubuntu container. Mount `shared-data` at `/data` and write `hello` to `message.txt`:
+
+   ```bash
+   docker run --rm -v shared-data:/data ubuntu \
+     sh -c 'echo hello > /data/message.txt'
+   ```
+
+   The container exits after writing the file. `--rm` removes the container and leaves the named volume in place.
+
+3. Start another container with the same named volume and read the file:
+
+   ```bash
+   docker run --rm -v shared-data:/data ubuntu \
+     cat /data/message.txt
+   ```
+
+   Expected output:
+
+   ```text
+   hello
+   ```
+
+   - Screenshot as `task4_named_volume.png`. Show the volume creation, both `docker run` commands, and the `hello` output in **one screenshot**. Include your Ubuntu terminal prompt.
+
+**Screenshot Required:**
+
+- `task4_named_volume.png`
+
+---
+
+## Task 5
 
 Continue
 
@@ -363,6 +405,7 @@ Continue
 - You verified the volume mount and read `Data` from `container2` after `container1` stopped.
 - You created an anonymous volume at `/data`, wrote `anonymous.txt`, and read it from `container3`.
 - You wrote `Test Data` inside `hc` and read it on the Ubuntu host through the bind mount.
+- You used `shared-data` to read `hello` from a second container after the first container was removed.
 
 ## Final Submission Checklist
 
@@ -372,17 +415,19 @@ Continue
 - [ ] `container2` reads the same `myfile` using `--volumes-from container1`.
 - [ ] Task 2 shows the write to `anonymous.txt` and `container3` reading `Anonymous` through the shared volume.
 - [ ] Task 3 shows the bind mount and `Test Data` read from `~/host/test.txt` after detaching from `hc`.
-- [ ] All six screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
+- [ ] Task 4 shows `shared-data` being created and the second container reading `hello` from the volume.
+- [ ] All seven screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
 - [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
 
 ## Submission
 
-Save your Task 1 Dockerfile and the screenshots for Tasks 1–3 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
+Save your Task 1 Dockerfile and the screenshots for Tasks 1–4 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
 
 ## Official References
 
 - [Dockerfile reference: VOLUME](https://docs.docker.com/reference/dockerfile/#volume)
 - [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
+- [Docker volume create](https://docs.docker.com/reference/cli/docker/volume/create/)
 - [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
 - [Docker run: Mount volumes from another container](https://docs.docker.com/reference/cli/docker/container/run/#mount-volumes-from-container---volumes-from)
 - [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
