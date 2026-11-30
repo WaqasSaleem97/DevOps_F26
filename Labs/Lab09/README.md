@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab09`  
 **Screenshot directory:** `Labs/Lab09/screenshots`
 
-Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped.
+Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Then use a bind mount to share a host directory with a container.
 
 ```text
 DevOps/
@@ -15,11 +15,11 @@ DevOps/
         ├── task1/
         │   └── Dockerfile
         └── screenshots/
-            ├── task1_dockerfile.png
             ├── task1_image_build.png
             ├── task1_container1_write.png
             ├── task1_volume_inspect.png
-            └── task1_container2_read.png
+            ├── task1_container2_read.png
+            └── task2_bind_mount.png
 ```
 
 The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
@@ -31,6 +31,7 @@ By the end of this lab, you will be able to:
 - Declare a volume in a Dockerfile using `VOLUME`.
 - Inspect a container's mounts with `docker inspect`.
 - Reuse a volume from a stopped container and verify that its data is still available.
+- Use a bind mount to write a file from a container and read it on the Ubuntu host.
 
 ## Prerequisites
 
@@ -44,7 +45,8 @@ By the end of this lab, you will be able to:
 - [Required Screenshot Filenames](#required-screenshot-filenames)
 - [Getting Started](#getting-started)
 - [Task 1: Share a Docker Volume Between Containers](#task-1-share-a-docker-volume-between-containers)
-- [Task 2](#task-2)
+- [Task 2: Share Host Files with a Bind Mount](#task-2-share-host-files-with-a-bind-mount)
+- [Task 3](#task-3)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -81,11 +83,11 @@ Read these rules before starting.
 Lab 9 requires these 5 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
 
 ```text
-task1_dockerfile.png
 task1_image_build.png
 task1_container1_write.png
 task1_volume_inspect.png
 task1_container2_read.png
+task2_bind_mount.png
 ```
 
 ---
@@ -121,8 +123,6 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
    ```
 
    `VOLUME` declares `/myvolume1` as the mount point. When you start the first container from this image, Docker creates and mounts an anonymous volume there.
-
-   - Screenshot as `task1_dockerfile.png`, showing the complete Dockerfile and your Ubuntu terminal prompt.
 
 2. From the directory containing the Dockerfile, build the image:
 
@@ -216,7 +216,6 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
 
 **Screenshot Required:**
 
-- `task1_dockerfile.png`
 - `task1_image_build.png`
 - `task1_container1_write.png`
 - `task1_volume_inspect.png`
@@ -224,7 +223,66 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
 
 ---
 
-## Task 2
+## Task 2: Share Host Files with a Bind Mount
+
+1. On your Ubuntu host, create the directory you will share:
+
+   ```bash
+   mkdir -p ~/host
+   ```
+
+   Start `hc` and bind mount `~/host` from the Ubuntu host to `/data` inside the container:
+
+   ```bash
+   docker run -it --name hc \
+     -v ~/host:/data \
+     --privileged \
+     ubuntu /bin/bash
+   ```
+
+2. In the container terminal, open the mounted directory:
+
+   ```bash
+   cd /data
+   ```
+
+   Create `test.txt`:
+
+   ```bash
+   touch test.txt
+   ```
+
+   Append `Test Data` to the file:
+
+   ```bash
+   echo "Test Data" >> test.txt
+   ```
+
+   Press **Ctrl+P**, release the keys, then press **Ctrl+Q**. This detaches from `hc` and returns you to the Ubuntu host while the container keeps running.
+
+3. Back on the host, list the shared directory:
+
+   ```bash
+   ls ~/host
+   ```
+
+   Confirm that `test.txt` appears, then read it from the host:
+
+   ```bash
+   cat ~/host/test.txt
+   ```
+
+   Look for `Test Data` in the output. The bind mount makes the same file available at `/data/test.txt` in the container and `~/host/test.txt` on the host.
+
+   - Screenshot as `task2_bind_mount.png`. Show the `docker run` command with `-v ~/host:/data`, the commands that write the file inside `hc`, and `ls` and `cat` on the host showing `test.txt` and `Test Data` in **one screenshot**.
+
+**Screenshot Required:**
+
+- `task2_bind_mount.png`
+
+---
+
+## Task 3
 
 Continue
 
@@ -234,6 +292,7 @@ Continue
 
 - You built an Ubuntu image with a volume at `/myvolume1` and wrote `myfile` from `container1`.
 - You verified the volume mount and read `Data` from `container2` after `container1` stopped.
+- You wrote `Test Data` inside `hc` and read it on the Ubuntu host through the bind mount.
 
 ## Final Submission Checklist
 
@@ -241,12 +300,13 @@ Continue
 - [ ] I built `volume-demo` and wrote `Data` to `myfile` in `container1`.
 - [ ] My inspect output shows a volume mounted at `/myvolume1`.
 - [ ] `container2` reads the same `myfile` using `--volumes-from container1`.
+- [ ] Task 2 shows the bind mount and `Test Data` read from `~/host/test.txt` after detaching from `hc`.
 - [ ] All five screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
 - [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
 
 ## Submission
 
-Save your Task 1 Dockerfile and screenshots in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
+Save your Task 1 Dockerfile and the screenshots for Tasks 1 and 2 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
 
 ## Official References
 
@@ -254,3 +314,5 @@ Save your Task 1 Dockerfile and screenshots in your `DevOps/Labs/Lab09` director
 - [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
 - [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
 - [Docker run: Mount volumes from another container](https://docs.docker.com/reference/cli/docker/container/run/#mount-volumes-from-container---volumes-from)
+- [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
+- [Docker attach: Detach from a running container](https://docs.docker.com/reference/cli/docker/container/attach/)
