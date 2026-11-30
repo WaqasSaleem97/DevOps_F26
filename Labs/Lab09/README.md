@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab09`  
 **Screenshot directory:** `Labs/Lab09/screenshots`
 
-Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Then use a bind mount to share a host directory with a container.
+Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container.
 
 ```text
 DevOps/
@@ -19,7 +19,8 @@ DevOps/
             ├── task1_container1_write.png
             ├── task1_volume_inspect.png
             ├── task1_container2_read.png
-            └── task2_bind_mount.png
+            ├── task2_anonymous_volume.png
+            └── task3_bind_mount.png
 ```
 
 The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
@@ -31,6 +32,7 @@ By the end of this lab, you will be able to:
 - Declare a volume in a Dockerfile using `VOLUME`.
 - Inspect a container's mounts with `docker inspect`.
 - Reuse a volume from a stopped container and verify that its data is still available.
+- Create an anonymous volume at runtime with `-v /data` and share it with another container.
 - Use a bind mount to write a file from a container and read it on the Ubuntu host.
 
 ## Prerequisites
@@ -45,8 +47,9 @@ By the end of this lab, you will be able to:
 - [Required Screenshot Filenames](#required-screenshot-filenames)
 - [Getting Started](#getting-started)
 - [Task 1: Share a Docker Volume Between Containers](#task-1-share-a-docker-volume-between-containers)
-- [Task 2: Share Host Files with a Bind Mount](#task-2-share-host-files-with-a-bind-mount)
-- [Task 3](#task-3)
+- [Task 2: Create and Reuse an Anonymous Volume](#task-2-create-and-reuse-an-anonymous-volume)
+- [Task 3: Share Host Files with a Bind Mount](#task-3-share-host-files-with-a-bind-mount)
+- [Task 4](#task-4)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -80,14 +83,15 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 9 requires these 5 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
+Lab 9 requires these 6 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
 
 ```text
 task1_image_build.png
 task1_container1_write.png
 task1_volume_inspect.png
 task1_container2_read.png
-task2_bind_mount.png
+task2_anonymous_volume.png
+task3_bind_mount.png
 ```
 
 ---
@@ -223,7 +227,72 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
 
 ---
 
-## Task 2: Share Host Files with a Bind Mount
+## Task 2: Create and Reuse an Anonymous Volume
+
+1. On your Ubuntu host, start a container named `anonymous` with a volume mounted at `/data`:
+
+   ```bash
+   docker run -it --name anonymous \
+     -v /data \
+     --privileged \
+     ubuntu /bin/bash
+   ```
+
+   With `-v /data`, Docker creates a volume and gives it a generated name. `anonymous` is the container name.
+
+2. Inside the `anonymous` container, open `/data`:
+
+   ```bash
+   cd /data
+   ```
+
+   Write a line to `anonymous.txt`:
+
+   ```bash
+   echo "Anonymous" >> anonymous.txt
+   ```
+
+   Exit to return to the host. Keep the stopped container so `container3` can use its volume:
+
+   ```bash
+   exit
+   ```
+
+3. On the host, start `container3` with the volume from `anonymous`:
+
+   ```bash
+   docker run -it --name container3 \
+     --volumes-from anonymous \
+     ubuntu /bin/bash
+   ```
+
+   Inside `container3`, read the file from the shared volume:
+
+   ```bash
+   cat /data/anonymous.txt
+   ```
+
+   Expected output:
+
+   ```text
+   Anonymous
+   ```
+
+   Exit to return to the host:
+
+   ```bash
+   exit
+   ```
+
+   - Screenshot as `task2_anonymous_volume.png`. Show both `docker run` commands, the write to `anonymous.txt` in the first container, and `cat /data/anonymous.txt` printing `Anonymous` in the second container in **one screenshot**.
+
+**Screenshot Required:**
+
+- `task2_anonymous_volume.png`
+
+---
+
+## Task 3: Share Host Files with a Bind Mount
 
 1. On your Ubuntu host, create the directory you will share:
 
@@ -274,15 +343,15 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
 
    Look for `Test Data` in the output. The bind mount makes the same file available at `/data/test.txt` in the container and `~/host/test.txt` on the host.
 
-   - Screenshot as `task2_bind_mount.png`. Show the `docker run` command with `-v ~/host:/data`, the commands that write the file inside `hc`, and `ls` and `cat` on the host showing `test.txt` and `Test Data` in **one screenshot**.
+   - Screenshot as `task3_bind_mount.png`. Show the `docker run` command with `-v ~/host:/data`, the commands that write the file inside `hc`, and `ls` and `cat` on the host showing `test.txt` and `Test Data` in **one screenshot**.
 
 **Screenshot Required:**
 
-- `task2_bind_mount.png`
+- `task3_bind_mount.png`
 
 ---
 
-## Task 3
+## Task 4
 
 Continue
 
@@ -292,6 +361,7 @@ Continue
 
 - You built an Ubuntu image with a volume at `/myvolume1` and wrote `myfile` from `container1`.
 - You verified the volume mount and read `Data` from `container2` after `container1` stopped.
+- You created an anonymous volume at `/data`, wrote `anonymous.txt`, and read it from `container3`.
 - You wrote `Test Data` inside `hc` and read it on the Ubuntu host through the bind mount.
 
 ## Final Submission Checklist
@@ -300,13 +370,14 @@ Continue
 - [ ] I built `volume-demo` and wrote `Data` to `myfile` in `container1`.
 - [ ] My inspect output shows a volume mounted at `/myvolume1`.
 - [ ] `container2` reads the same `myfile` using `--volumes-from container1`.
-- [ ] Task 2 shows the bind mount and `Test Data` read from `~/host/test.txt` after detaching from `hc`.
-- [ ] All five screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
+- [ ] Task 2 shows the write to `anonymous.txt` and `container3` reading `Anonymous` through the shared volume.
+- [ ] Task 3 shows the bind mount and `Test Data` read from `~/host/test.txt` after detaching from `hc`.
+- [ ] All six screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
 - [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
 
 ## Submission
 
-Save your Task 1 Dockerfile and the screenshots for Tasks 1 and 2 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
+Save your Task 1 Dockerfile and the screenshots for Tasks 1–3 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
 
 ## Official References
 
