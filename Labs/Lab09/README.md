@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab09`  
 **Screenshot directory:** `Labs/Lab09/screenshots`
 
-Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container. Use a named volume to keep a file available after its container is removed, then apply the same approach to MongoDB data.
+Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container. Use a named volume to keep a file available after its container is removed, then apply the same approach to MongoDB data. Inspect the stored files and practice removing unused volumes.
 
 ```text
 DevOps/
@@ -23,7 +23,11 @@ DevOps/
             ├── task3_bind_mount.png
             ├── task4_named_volume.png
             ├── task5_mongodb_insert.png
-            └── task5_mongodb_persistence.png
+            ├── task5_mongodb_persistence.png
+            ├── task6_shared_data_inspect.png
+            ├── task6_mongo_data_inspect.png
+            ├── task6_volume_remove.png
+            └── task6_volume_prune.png
 ```
 
 The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
@@ -39,6 +43,7 @@ By the end of this lab, you will be able to:
 - Use a bind mount to write a file from a container and read it on the Ubuntu host.
 - Create a named volume and reuse its data after the first container is removed.
 - Verify that a MongoDB document persists after replacing the database container.
+- Locate volume data, identify dependent containers, and clean up unused volumes.
 
 ## Prerequisites
 
@@ -56,7 +61,7 @@ By the end of this lab, you will be able to:
 - [Task 3: Share Host Files with a Bind Mount](#task-3-share-host-files-with-a-bind-mount)
 - [Task 4: Share Data Using a Named Volume](#task-4-share-data-using-a-named-volume)
 - [Task 5: Persist MongoDB Data Across Containers](#task-5-persist-mongodb-data-across-containers)
-- [Task 6](#task-6)
+- [Task 6: Inspect and Clean Up Docker Volumes](#task-6-inspect-and-clean-up-docker-volumes)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -90,7 +95,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 9 requires these 9 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
+Lab 9 requires these 13 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
 
 ```text
 task1_image_build.png
@@ -102,6 +107,10 @@ task3_bind_mount.png
 task4_named_volume.png
 task5_mongodb_insert.png
 task5_mongodb_persistence.png
+task6_shared_data_inspect.png
+task6_mongo_data_inspect.png
+task6_volume_remove.png
+task6_volume_prune.png
 ```
 
 ---
@@ -462,9 +471,94 @@ Before starting, make sure the names `mongodb`, `mongodb-new`, and `mongo-data` 
 
 ---
 
-## Task 6
+## Task 6: Inspect and Clean Up Docker Volumes
 
-Continue
+Inspect the two named volumes from Tasks 4 and 5 on your Ubuntu host. The paths below assume Docker's default data directory on Linux. If `docker volume inspect` shows a different `Mountpoint`, use the path it reports. Only list the files in this exercise.
+
+1. List Docker's volume directory:
+
+   ```bash
+   sudo ls /var/lib/docker/volumes
+   ```
+
+2. Inspect `shared-data` and find its `Mountpoint`:
+
+   ```bash
+   docker volume inspect shared-data
+   ```
+
+   List the contents of the mount point:
+
+   ```bash
+   sudo ls /var/lib/docker/volumes/shared-data/_data
+   ```
+
+   Look for `message.txt` from Task 4.
+
+   - Screenshot as `task6_shared_data_inspect.png`. Show the inspect command, the `Mountpoint`, and the file listing with `message.txt` in **one screenshot**.
+
+3. Inspect `mongo-data` and find its `Mountpoint`:
+
+   ```bash
+   docker volume inspect mongo-data
+   ```
+
+   List the files MongoDB stored in the volume:
+
+   ```bash
+   sudo ls /var/lib/docker/volumes/mongo-data/_data
+   ```
+
+   The listing shows MongoDB's storage files. Use the query from Task 5 to read the saved document.
+
+   - Screenshot as `task6_mongo_data_inspect.png`. Show the inspect command, the `Mountpoint`, and the MongoDB file listing in **one screenshot**.
+
+4. Check which containers still reference `shared-data`:
+
+   ```bash
+   docker ps -a --filter volume=shared-data
+   ```
+
+   Task 4 used `--rm`, so you will normally see only the header. If a container from this lab is listed, replace `CONTAINER_NAME` below with its name. Stop it if it is running, then remove it. Skip these commands if no containers are listed.
+
+   ```bash
+   docker stop CONTAINER_NAME
+   ```
+
+   ```bash
+   docker rm CONTAINER_NAME
+   ```
+
+   Once you've saved your Task 4 and `shared-data` inspection screenshots, remove `shared-data`. In the general form `docker volume rm my_volume`, `my_volume` stands for the name of the volume to remove:
+
+   ```bash
+   docker volume rm shared-data
+   ```
+
+   - Screenshot as `task6_volume_remove.png`. Show the container check and the removal result together. Include the stop and remove commands if you needed them.
+
+5. List volumes that no container references:
+
+   ```bash
+   docker volume ls --filter dangling=true
+   ```
+
+   Then start the prune command:
+
+   ```bash
+   docker volume prune
+   ```
+
+   Read Docker's confirmation prompt. On current Docker versions, the default targets unused anonymous local volumes. Confirm with `y` only on your lab server if every volume the prompt covers can be deleted. If you need to keep any of them or aren't sure, enter `n`. Zero reclaimed space is a valid result when there are no eligible volumes.
+
+   - Screenshot as `task6_volume_prune.png`. Show the prune command, its confirmation prompt, and the result or your choice to cancel.
+
+**Screenshot Required:**
+
+- `task6_shared_data_inspect.png`
+- `task6_mongo_data_inspect.png`
+- `task6_volume_remove.png`
+- `task6_volume_prune.png`
 
 ---
 
@@ -476,6 +570,7 @@ Continue
 - You wrote `Test Data` inside `hc` and read it on the Ubuntu host through the bind mount.
 - You used `shared-data` to read `hello` from a second container after the first container was removed.
 - You used `mongo-data` to preserve a MongoDB document across container replacement.
+- You inspected the files in both named volumes, checked container dependencies, and practiced volume removal and pruning.
 
 ## Final Submission Checklist
 
@@ -487,18 +582,23 @@ Continue
 - [ ] Task 3 shows the bind mount and `Test Data` read from `~/host/test.txt` after detaching from `hc`.
 - [ ] Task 4 shows `shared-data` being created and the second container reading `hello` from the volume.
 - [ ] Task 5 shows the document insertion in `mongodb` and the same record returned by `mongodb-new` using `mongo-data`.
-- [ ] All nine screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
+- [ ] Task 6 shows both volume mount points and file listings, the dependency check and volume removal, and the prune prompt and result.
+- [ ] All 13 screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
 - [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
 
 ## Submission
 
-Save your Task 1 Dockerfile and the screenshots for Tasks 1–5 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
+Save your Task 1 Dockerfile and the screenshots for Tasks 1–6 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory when you finish the lab.
 
 ## Official References
 
 - [Dockerfile reference: VOLUME](https://docs.docker.com/reference/dockerfile/#volume)
 - [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
 - [Docker volume create](https://docs.docker.com/reference/cli/docker/volume/create/)
+- [Docker volume inspect](https://docs.docker.com/reference/cli/docker/volume/inspect/)
+- [Docker container ls: Filter by volume](https://docs.docker.com/reference/cli/docker/container/ls/#volume)
+- [Docker volume rm](https://docs.docker.com/reference/cli/docker/volume/rm/)
+- [Docker volume prune](https://docs.docker.com/reference/cli/docker/volume/prune/)
 - [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
 - [Docker run: Mount volumes from another container](https://docs.docker.com/reference/cli/docker/container/run/#mount-volumes-from-container---volumes-from)
 - [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
