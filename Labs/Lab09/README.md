@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab09`  
 **Screenshot directory:** `Labs/Lab09/screenshots`
 
-Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container. Finally, use a named volume to keep a file available after its container is removed.
+Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped. Create another anonymous volume directly with `docker run`, then use a bind mount to share a host directory with a container. Use a named volume to keep a file available after its container is removed, then apply the same approach to MongoDB data.
 
 ```text
 DevOps/
@@ -21,7 +21,9 @@ DevOps/
             ├── task1_container2_read.png
             ├── task2_anonymous_volume.png
             ├── task3_bind_mount.png
-            └── task4_named_volume.png
+            ├── task4_named_volume.png
+            ├── task5_mongodb_insert.png
+            └── task5_mongodb_persistence.png
 ```
 
 The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
@@ -36,12 +38,13 @@ By the end of this lab, you will be able to:
 - Create an anonymous volume at runtime with `-v /data` and share it with another container.
 - Use a bind mount to write a file from a container and read it on the Ubuntu host.
 - Create a named volume and reuse its data after the first container is removed.
+- Verify that a MongoDB document persists after replacing the database container.
 
 ## Prerequisites
 
 - Complete Lab 8 and use Docker on your assigned Ubuntu server.
 - Use your registered GitHub username as your Ubuntu username and `ubuntu` as your hostname.
-- Have access to your existing `DevOps` repository, a text editor and the `ubuntu` Docker image or internet access to download it.
+- Have access to your existing `DevOps` repository, a text editor, and the `ubuntu` and `mongo` Docker images or internet access to download them.
 
 ## Task List
 
@@ -52,7 +55,8 @@ By the end of this lab, you will be able to:
 - [Task 2: Create and Reuse an Anonymous Volume](#task-2-create-and-reuse-an-anonymous-volume)
 - [Task 3: Share Host Files with a Bind Mount](#task-3-share-host-files-with-a-bind-mount)
 - [Task 4: Share Data Using a Named Volume](#task-4-share-data-using-a-named-volume)
-- [Task 5](#task-5)
+- [Task 5: Persist MongoDB Data Across Containers](#task-5-persist-mongodb-data-across-containers)
+- [Task 6](#task-6)
 - [Summary](#summary)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -86,7 +90,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 9 requires these 7 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
+Lab 9 requires these 9 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
 
 ```text
 task1_image_build.png
@@ -96,6 +100,8 @@ task1_container2_read.png
 task2_anonymous_volume.png
 task3_bind_mount.png
 task4_named_volume.png
+task5_mongodb_insert.png
+task5_mongodb_persistence.png
 ```
 
 ---
@@ -393,7 +399,70 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
 
 ---
 
-## Task 5
+## Task 5: Persist MongoDB Data Across Containers
+
+Use the named volume `mongo-data` to keep a MongoDB record after replacing its container.
+
+Before starting, make sure the names `mongodb`, `mongodb-new`, and `mongo-data` are available for this exercise and port `27017` is free on the host. If Lab 8 is still using those resources, use a fresh lab environment or free them without removing any data you need. This demo uses MongoDB without authentication, so keep port `27017` closed to the internet.
+
+1. On your Ubuntu host, create the named volume:
+
+   ```bash
+   docker volume create mongo-data
+   ```
+
+   Start MongoDB with the volume mounted at `/data/db`, where it stores its database files:
+
+   ```bash
+   docker run -d --name mongodb \
+     -v mongo-data:/data/db \
+     -p 27017:27017 \
+     mongo
+   ```
+
+2. Give MongoDB a few seconds to start. Run `mongosh` inside `mongodb` to insert a document into the `demo` collection:
+
+   ```bash
+   docker exec mongodb mongosh --quiet --eval \
+     'db.demo.insertOne({course:"Docker"})'
+   ```
+
+   Check that the result contains `acknowledged: true`. If `mongosh` reports a connection error while MongoDB is starting, wait a few seconds and retry.
+
+   - Screenshot as `task5_mongodb_insert.png`. Show the volume creation, first `docker run` command, and successful document insertion in **one screenshot**.
+
+3. Remove the first container. The named volume stays available:
+
+   ```bash
+   docker rm -f mongodb
+   ```
+
+   Start a replacement container using the same volume:
+
+   ```bash
+   docker run -d --name mongodb-new \
+     -v mongo-data:/data/db mongo
+   ```
+
+4. After the replacement starts, read the documents from the `demo` collection:
+
+   ```bash
+   docker exec mongodb-new mongosh --quiet --eval \
+     'db.demo.find().toArray()'
+   ```
+
+   Check that the result includes the document with `course: 'Docker'`. The replacement does not need a published port because `docker exec` runs `mongosh` inside it.
+
+   - Screenshot as `task5_mongodb_persistence.png`. Show the removal, the replacement container using `mongo-data`, and the query returning the saved document in **one screenshot**.
+
+**Screenshot Required:**
+
+- `task5_mongodb_insert.png`
+- `task5_mongodb_persistence.png`
+
+---
+
+## Task 6
 
 Continue
 
@@ -406,6 +475,7 @@ Continue
 - You created an anonymous volume at `/data`, wrote `anonymous.txt`, and read it from `container3`.
 - You wrote `Test Data` inside `hc` and read it on the Ubuntu host through the bind mount.
 - You used `shared-data` to read `hello` from a second container after the first container was removed.
+- You used `mongo-data` to preserve a MongoDB document across container replacement.
 
 ## Final Submission Checklist
 
@@ -416,12 +486,13 @@ Continue
 - [ ] Task 2 shows the write to `anonymous.txt` and `container3` reading `Anonymous` through the shared volume.
 - [ ] Task 3 shows the bind mount and `Test Data` read from `~/host/test.txt` after detaching from `hc`.
 - [ ] Task 4 shows `shared-data` being created and the second container reading `hello` from the volume.
-- [ ] All seven screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
+- [ ] Task 5 shows the document insertion in `mongodb` and the same record returned by `mongodb-new` using `mongo-data`.
+- [ ] All nine screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
 - [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
 
 ## Submission
 
-Save your Task 1 Dockerfile and the screenshots for Tasks 1–4 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
+Save your Task 1 Dockerfile and the screenshots for Tasks 1–5 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
 
 ## Official References
 
@@ -432,3 +503,5 @@ Save your Task 1 Dockerfile and the screenshots for Tasks 1–4 in your `DevOps/
 - [Docker run: Mount volumes from another container](https://docs.docker.com/reference/cli/docker/container/run/#mount-volumes-from-container---volumes-from)
 - [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
 - [Docker attach: Detach from a running container](https://docs.docker.com/reference/cli/docker/container/attach/)
+- [MongoDB Docker Official Image](https://hub.docker.com/_/mongo)
+- [MongoDB Shell: Command-line options](https://www.mongodb.com/docs/mongodb-shell/reference/options/)
