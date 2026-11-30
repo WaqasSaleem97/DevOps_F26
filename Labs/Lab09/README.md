@@ -1,0 +1,256 @@
+# Lab 9: Docker Volumes and Data Persistence
+
+**Execution environment:** Your assigned Ubuntu server  
+**Submission repository:** `DevOps`  
+**Submission directory:** `Labs/Lab09`  
+**Screenshot directory:** `Labs/Lab09/screenshots`
+
+Build an image that declares a Docker volume. Write a file to the volume in one container, then read the same file from a second container after the first one has stopped.
+
+```text
+DevOps/
+└── Labs/
+    └── Lab09/
+        ├── README.md
+        ├── task1/
+        │   └── Dockerfile
+        └── screenshots/
+            ├── task1_dockerfile.png
+            ├── task1_image_build.png
+            ├── task1_container1_write.png
+            ├── task1_volume_inspect.png
+            └── task1_container2_read.png
+```
+
+The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
+
+## Lab Objective
+
+By the end of this lab, you will be able to:
+
+- Declare a volume in a Dockerfile using `VOLUME`.
+- Inspect a container's mounts with `docker inspect`.
+- Reuse a volume from a stopped container and verify that its data is still available.
+
+## Prerequisites
+
+- Complete Lab 8 and use Docker on your assigned Ubuntu server.
+- Use your registered GitHub username as your Ubuntu username and `ubuntu` as your hostname.
+- Have access to your existing `DevOps` repository, a text editor and the `ubuntu` Docker image or internet access to download it.
+
+## Task List
+
+- [Screenshot Rules](#screenshot-rules)
+- [Required Screenshot Filenames](#required-screenshot-filenames)
+- [Getting Started](#getting-started)
+- [Task 1: Share a Docker Volume Between Containers](#task-1-share-a-docker-volume-between-containers)
+- [Task 2](#task-2)
+- [Summary](#summary)
+- [Final Submission Checklist](#final-submission-checklist)
+- [Submission](#submission)
+- [Official References](#official-references)
+
+---
+
+## Screenshot Rules
+
+Read these rules before starting.
+
+**Exam evaluation screenshots are not graded.** They are for practice only and do not count toward the lab marks.
+
+1. Use an Ubuntu account whose terminal prompt shows your registered GitHub username before `@` and `ubuntu` as the hostname:
+
+   ```text
+   YourGitHubUsername@ubuntu:~$
+   ```
+
+   The comparison is case-insensitive, but the spelling must match the `user_name` registered in the Student Marks Portal.
+
+2. For terminal evidence, show your `YourGitHubUsername@ubuntu` prompt, the required commands and their output. For browser evidence, show the page and its address bar with your Ubuntu terminal prompt visible beside it.
+3. Follow the screenshot instruction directly below each step. When a step asks for multiple commands in one screenshot, keep those commands and their relevant outputs together.
+4. Save your screenshots inside `Labs/Lab09/screenshots/`.
+5. Use the exact filenames and capitalization given below.
+6. Keep the terminal text clear and readable.
+7. Keep your screenshots unedited, with the required commands and their relevant output visible.
+8. Do not expose real passwords, access tokens, private keys or other secrets.
+9. Capture your own work. Do not copy or reuse another student's screenshots.
+10. Commit and push your complete `Labs/Lab09` directory to your `DevOps` repository before the deadline.
+
+### Required Screenshot Filenames
+
+Lab 9 requires these 5 guided-task screenshots. Save them inside `Labs/Lab09/screenshots/` using the exact filenames below:
+
+```text
+task1_dockerfile.png
+task1_image_build.png
+task1_container1_write.png
+task1_volume_inspect.png
+task1_container2_read.png
+```
+
+---
+
+## Getting Started
+
+In your existing `DevOps` repository, create the task and screenshot directories:
+
+```bash
+cd ~/DevOps
+```
+
+```bash
+mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
+```
+
+---
+
+## Task 1: Share a Docker Volume Between Containers
+
+1. Open the task directory on your Ubuntu host:
+
+   ```bash
+   cd ~/DevOps/Labs/Lab09/task1
+   ```
+
+   Create a file named `Dockerfile` with this content:
+
+   ```dockerfile
+   FROM ubuntu
+   VOLUME ["/myvolume1"]
+   CMD ["/bin/bash"]
+   ```
+
+   `VOLUME` declares `/myvolume1` as the mount point. When you start the first container from this image, Docker creates and mounts an anonymous volume there.
+
+   - Screenshot as `task1_dockerfile.png`, showing the complete Dockerfile and your Ubuntu terminal prompt.
+
+2. From the directory containing the Dockerfile, build the image:
+
+   ```bash
+   docker build -t volume-demo .
+   ```
+
+   - Screenshot as `task1_image_build.png`, showing the build command and its successful result for `volume-demo`.
+
+3. Start the first container and open a Bash shell inside it:
+
+   ```bash
+   docker run -it --name container1 volume-demo /bin/bash
+   ```
+
+   Inside `container1`, open the volume directory:
+
+   ```bash
+   cd /myvolume1
+   ```
+
+   ```bash
+   ls
+   ```
+
+   The fresh volume is empty. Create `myfile`, append `Data`, and display the file:
+
+   ```bash
+   touch myfile
+   ```
+
+   ```bash
+   echo "Data" >> myfile
+   ```
+
+   ```bash
+   cat myfile
+   ```
+
+   Expected output:
+
+   ```text
+   Data
+   ```
+
+   Exit the shell to stop `container1` and return to the Ubuntu host. Keep the stopped container so the next container can use its volume:
+
+   ```bash
+   exit
+   ```
+
+   - Screenshot as `task1_container1_write.png`. Show the container launch, the commands inside `/myvolume1`, the `Data` output, and your return to the Ubuntu host in **one screenshot**.
+
+4. On the host, inspect the first container's mounts:
+
+   ```bash
+   docker inspect container1 \
+     --format '{{json .Mounts}}'
+   ```
+
+   In the JSON output, find `Type` set to `volume`, the generated volume `Name`, and `Destination` set to `/myvolume1`.
+
+   - Screenshot as `task1_volume_inspect.png`, showing the inspect command and those fields. Capture the JSON separately so the output is readable.
+
+5. Start the second container from the `ubuntu` image and mount the existing volume from `container1`:
+
+   ```bash
+   docker run -it --name container2 \
+     --volumes-from container1 ubuntu /bin/bash
+   ```
+
+   Inside `container2`, open the same directory and read the file:
+
+   ```bash
+   cd /myvolume1
+   ```
+
+   ```bash
+   cat myfile
+   ```
+
+   The output is `Data`. The file is still available because `--volumes-from` mounts the same volume from `container1`.
+
+   Return to the host:
+
+   ```bash
+   exit
+   ```
+
+   - Screenshot as `task1_container2_read.png`. Show the launch with `--volumes-from container1`, the commands inside `/myvolume1`, and `cat myfile` printing `Data` in **one screenshot**.
+
+**Screenshot Required:**
+
+- `task1_dockerfile.png`
+- `task1_image_build.png`
+- `task1_container1_write.png`
+- `task1_volume_inspect.png`
+- `task1_container2_read.png`
+
+---
+
+## Task 2
+
+Continue
+
+---
+
+## Summary
+
+- You built an Ubuntu image with a volume at `/myvolume1` and wrote `myfile` from `container1`.
+- You verified the volume mount and read `Data` from `container2` after `container1` stopped.
+
+## Final Submission Checklist
+
+- [ ] `Labs/Lab09/task1/Dockerfile` declares `VOLUME ["/myvolume1"]`.
+- [ ] I built `volume-demo` and wrote `Data` to `myfile` in `container1`.
+- [ ] My inspect output shows a volume mounted at `/myvolume1`.
+- [ ] `container2` reads the same `myfile` using `--volumes-from container1`.
+- [ ] All five screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
+- [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
+
+## Submission
+
+Save your Task 1 Dockerfile and screenshots in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory after all Lab 9 tasks are published and completed.
+
+## Official References
+
+- [Dockerfile reference: VOLUME](https://docs.docker.com/reference/dockerfile/#volume)
+- [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
+- [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
+- [Docker run: Mount volumes from another container](https://docs.docker.com/reference/cli/docker/container/run/#mount-volumes-from-container---volumes-from)
