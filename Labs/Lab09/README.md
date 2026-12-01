@@ -171,14 +171,10 @@ mkdir -p Labs/Lab09/task1 Labs/Lab09/screenshots
    ls
    ```
 
-   The fresh volume is empty. Create `myfile`, append `Data`, and display the file:
+   The fresh volume is empty. Write `Data` to `myfile`, then display the file:
 
    ```bash
-   touch myfile
-   ```
-
-   ```bash
-   echo "Data" >> myfile
+   echo "Data" > myfile
    ```
 
    ```bash
@@ -414,13 +410,7 @@ Use the named volume `mongo-data` to keep a MongoDB record after replacing its c
 
 Before starting, make sure the names `mongodb`, `mongodb-new`, and `mongo-data` are available for this exercise and port `27017` is free on the host. If Lab 8 is still using those resources, use a fresh lab environment or free them without removing any data you need. This demo uses MongoDB without authentication, so keep port `27017` closed to the internet.
 
-1. On your Ubuntu host, create the named volume:
-
-   ```bash
-   docker volume create mongo-data
-   ```
-
-   Start MongoDB with the volume mounted at `/data/db`, where it stores its database files:
+1. On your Ubuntu host, start MongoDB with `mongo-data` mounted at `/data/db`, where MongoDB stores its database files:
 
    ```bash
    docker run -d --name mongodb \
@@ -428,6 +418,8 @@ Before starting, make sure the names `mongodb`, `mongodb-new`, and `mongo-data` 
      -p 27017:27017 \
      mongo
    ```
+
+   Docker creates the named volume `mongo-data` when it starts the container if the volume does not already exist.
 
 2. Give MongoDB a few seconds to start. Run `mongosh` inside `mongodb` to insert a document into the `demo` collection:
 
@@ -438,7 +430,7 @@ Before starting, make sure the names `mongodb`, `mongodb-new`, and `mongo-data` 
 
    Check that the result contains `acknowledged: true`. If `mongosh` reports a connection error while MongoDB is starting, wait a few seconds and retry.
 
-   - Screenshot as `task5_mongodb_insert.png`. Show the volume creation, first `docker run` command, and successful document insertion in **one screenshot**.
+   - Screenshot as `task5_mongodb_insert.png`. Show the first `docker run` command with the `mongo-data` mount and the successful document insertion in **one screenshot**.
 
 3. Remove the first container. The named volume stays available:
 
