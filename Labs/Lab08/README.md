@@ -12,6 +12,7 @@ DevOps/
 └── Labs/
     └── Lab08/
         ├── README.md
+        ├── Lab8_Solution.pdf
         ├── assets/
         │   └── (instructor reference images)
         ├── task1/
@@ -68,7 +69,7 @@ DevOps/
             └── bonus_ecr_image.png
 ```
 
-The instructor supplies this README and the reference images in `assets/`. Create the task files and screenshots yourself. Create `bonus-ecr/` if you complete the bonus task.
+The instructor supplies this README and the reference images in `assets/`. Create the task files, screenshots, and solution PDF yourself. Create `bonus-ecr/` if you complete the bonus task.
 
 ## Lab Objective
 
@@ -1032,9 +1033,14 @@ sudo apt install -y nodejs npm
 - [ ] Task 6 also shows the `mongodb` connection line, a successful `my-app:1.0` build and the app running in Docker on port `3000`.
 - [ ] All 33 guided-task screenshots use the exact filenames in `Labs/Lab08/screenshots/`.
 - [ ] If I completed the bonus task, `bonus-ecr/Dockerfile` and all six bonus screenshots are saved, including ECR evidence of `my-app:latest`.
+- [ ] `Lab8_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My complete `DevOps/Labs/Lab08` directory is visible on GitHub.
 
 ## Submission
+
+Save the solution PDF as `Labs/Lab08/Lab8_Solution.pdf`. Include your full name, registration number, and GitHub username, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab08/screenshots/`. If you complete the bonus task, put its screenshots after the guided tasks.
+
+If your student repository ignores PDFs, stage the solution file with `git add -f Labs/Lab08/Lab8_Solution.pdf`.
 
 Save your files and screenshots for Tasks 1–6 now. Include the bonus task files and screenshots if you complete it. Submit the URL of your own `DevOps/Labs/Lab08` directory after all Lab 8 tasks are published and completed.
 

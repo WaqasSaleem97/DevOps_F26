@@ -12,6 +12,7 @@ DevOps/
 └── Labs/
     └── Lab09/
         ├── README.md
+        ├── Lab9_Solution.pdf
         ├── task1/
         │   └── Dockerfile
         └── screenshots/
@@ -30,7 +31,7 @@ DevOps/
             └── task6_volume_prune.png
 ```
 
-The instructor supplies this README. Create the Dockerfile and capture your own screenshots.
+The instructor supplies this README. Create the Dockerfile and solution PDF, and capture your own screenshots.
 
 ## Lab Objective
 
@@ -576,9 +577,14 @@ Inspect the two named volumes from Tasks 4 and 5 on your Ubuntu host. The paths 
 - [ ] Task 5 shows the document insertion in `mongodb` and the same record returned by `mongodb-new` using `mongo-data`.
 - [ ] Task 6 shows both volume mount points and file listings, the dependency check and volume removal, and the prune prompt and result.
 - [ ] All 13 screenshots use the exact filenames in `Labs/Lab09/screenshots/`.
+- [ ] `Lab9_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My complete `DevOps/Labs/Lab09` directory is visible on GitHub.
 
 ## Submission
+
+Save the solution PDF as `Labs/Lab09/Lab9_Solution.pdf`. Include your full name, registration number, and GitHub username, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab09/screenshots/`.
+
+If your student repository ignores PDFs, stage the solution file with `git add -f Labs/Lab09/Lab9_Solution.pdf`.
 
 Save your Task 1 Dockerfile and the screenshots for Tasks 1–6 in your `DevOps/Labs/Lab09` directory. Submit the URL of that directory when you finish the lab.
 

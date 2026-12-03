@@ -12,6 +12,7 @@ DevOps/
 └── Labs/
     └── Lab07/
         ├── README.md
+        ├── Lab7_Solution.pdf
         └── screenshots/
             ├── docker_installation.png
             ├── postgres_missing_password.png
@@ -32,7 +33,7 @@ DevOps/
             └── nginx_commit.png
 ```
 
-The instructor supplies this README. Create your own `screenshots/` directory in your `DevOps/Labs/Lab07` submission.
+The instructor supplies this README. Create your own screenshots directory and solution PDF.
 
 ## Lab Objective
 
@@ -433,9 +434,14 @@ Use the running `nginx-latest` container from Task 4.
 - [ ] I captured both NGINX welcome pages with their ports visible and viewed the logs from `nginx-latest`.
 - [ ] I detached from NGINX, ran the shell commands, checked the filesystem changes and saved `nginx:myimage`.
 - [ ] All 17 screenshots use the exact required filenames in `Labs/Lab07/screenshots/`.
+- [ ] `Lab7_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My complete `DevOps/Labs/Lab07` directory is visible on GitHub after all tasks are complete.
 
 ## Submission
+
+Save the solution PDF as `Labs/Lab07/Lab7_Solution.pdf`. Include your full name, registration number, and GitHub username, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab07/screenshots/`.
+
+If your student repository ignores PDFs, stage the solution file with `git add -f Labs/Lab07/Lab7_Solution.pdf`.
 
 Submit the URL of your `DevOps/Labs/Lab07` directory after completing all five tasks and saving the required screenshots.
 
