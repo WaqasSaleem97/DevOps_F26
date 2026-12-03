@@ -357,11 +357,13 @@ cd Labs/Lab10/Task1
    ```dockerfile
    FROM python:3.10-alpine
    WORKDIR /code
+   ENV FLASK_APP=app.py
+   ENV FLASK_RUN_HOST=0.0.0.0
    COPY requirements.txt .
    RUN pip install --no-cache-dir -r requirements.txt
    COPY . .
    EXPOSE 5000
-   CMD ["python", "app.py"]
+   CMD ["flask", "run", "--debug"]
    ```
 
    **`compose.yaml`**
@@ -402,6 +404,8 @@ cd Labs/Lab10/Task1
    - Screenshot as `task3_compose_ps.png`, showing the `web` and `redis` services running and the `8000:5000` port mapping.
 
 3. Open `http://<server-ip>:8000` in your browser. The page will display your visit count. On a fresh Redis instance, the first request to `/` returns `Hello! You have visited this page 1 times.`
+
+   Keep access to port `8000` limited to your lab client while Flask debug mode is enabled.
 
    - Screenshot as `task3_counter_first_visit.png`, showing the first count, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
 
