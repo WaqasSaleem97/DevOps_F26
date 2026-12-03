@@ -1,4 +1,4 @@
-# Lab 10: Run and Connect Containers with Docker Compose
+# Lab 10: Build and Manage Multi-Container Applications with Docker Compose
 
 **Execution environment:** Your assigned Ubuntu server  
 **Submission repository:** `DevOps`  
