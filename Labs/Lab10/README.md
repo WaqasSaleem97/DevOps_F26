@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab10`  
 **Screenshot directory:** `Labs/Lab10/screenshots`
 
-In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build a Flask image and run it alongside Redis. View the Flask page on port `8000`.
+In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build and run a Flask image. View the Flask page on port `8000`.
 
 ```text
 DevOps/
@@ -38,7 +38,7 @@ The instructor supplies this README. Create the files for each task, capture you
 - Start and inspect two services with Docker Compose.
 - Keep an Ubuntu container running and open an interactive Bash shell in it.
 - Reach NGINX on the Compose network and through a published host port.
-- Use Compose to build and run a Flask app with a separate Redis service, then stop both services.
+- Use Compose to build, run, and stop a Flask app.
 
 ## Prerequisites
 
@@ -48,7 +48,7 @@ The instructor supplies this README. Create the files for each task, capture you
 ## Task List
 
 - [Task 1: Start Ubuntu and NGINX with Compose](#task-1-start-ubuntu-and-nginx-with-compose)
-- [Task 2: Build and Run Flask and Redis with Compose](#task-2-build-and-run-flask-and-redis-with-compose)
+- [Task 2: Build and Run Flask with Compose](#task-2-build-and-run-flask-with-compose)
 - [Task 3: Continue](#task-3-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
@@ -201,7 +201,7 @@ cd Labs/Lab10/Task1
 
 ---
 
-## Task 2: Build and Run Flask and Redis with Compose
+## Task 2: Build and Run Flask with Compose
 
 1. Create the `Task2` directory:
 
@@ -232,7 +232,6 @@ cd Labs/Lab10/Task1
 
    ```text
    flask
-   redis
    ```
 
    **`Dockerfile`**
@@ -257,14 +256,9 @@ cd Labs/Lab10/Task1
        build: .
        ports:
          - "8000:5000"
-       depends_on:
-         - redis
-
-     redis:
-       image: redis:alpine
    ```
 
-   Compose builds the Flask image from the Dockerfile in this directory and starts a separate Redis service. The Flask route returns a message without reading from Redis.
+   Compose builds the Flask image from the Dockerfile in this directory and publishes the app on port `8000`.
 
 2. Move into `Task2/`:
 
@@ -272,19 +266,19 @@ cd Labs/Lab10/Task1
    cd ~/DevOps/Labs/Lab10/Task2
    ```
 
-   Build and start the services in the background:
+   Build and start the Flask service in the background:
 
    ```bash
    docker compose up -d
    ```
 
-   Check that both services are running:
+   Check that the Flask service is running:
 
    ```bash
    docker compose ps
    ```
 
-   - Screenshot as `task2_compose_ps.png`, showing both the `web` and `redis` services running and the `8000:5000` mapping for Flask.
+   - Screenshot as `task2_compose_ps.png`, showing the `web` service running and the `8000:5000` port mapping.
 
 3. Open `http://<server-ip>:8000` in your browser. Replace `<server-ip>` with your assigned Ubuntu server's IP address. The page should display **Flask inside Docker!!**
 
@@ -292,13 +286,13 @@ cd Labs/Lab10/Task1
 
    - Screenshot as `task2_flask_webpage.png`, showing the Flask message, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
 
-4. After capturing the webpage, stop the Task 2 services. Run this command from `Task2/`:
+4. After capturing the webpage, stop the Flask service. Run this command from `Task2/`:
 
    ```bash
    docker compose down
    ```
 
-   - Screenshot as `task2_compose_down.png`, showing the command and the removal of the Task 2 containers.
+   - Screenshot as `task2_compose_down.png`, showing the command and the removal of the Flask container.
 
 **Screenshot Required:**
 
@@ -318,7 +312,7 @@ Task 3 will be added later.
 
 Compose starts both services on a shared network. Ubuntu reaches NGINX by its container name on that network. The browser reaches the same page on the Ubuntu server's published port `9000`.
 
-The second Compose project builds a Flask image, starts Redis alongside it, and publishes the Flask page on port `8000`. `docker compose down` removes the Task 2 containers and network.
+The second Compose project builds a Flask image and publishes the Flask page on port `8000`. `docker compose down` removes the Flask container and its Compose network.
 
 ---
 
@@ -328,7 +322,7 @@ The second Compose project builds a Flask image, starts Redis alongside it, and 
 - [ ] `docker compose ps` shows Ubuntu and NGINX running in Task 1.
 - [ ] I captured successful `curl` and `ping` results and the browser welcome page.
 - [ ] `Task2/` contains `app.py`, `requirements.txt`, `Dockerfile`, and `compose.yaml`.
-- [ ] I showed Flask and Redis running, viewed **Flask inside Docker!!** on port `8000`, and ran `docker compose down` from `Task2/`.
+- [ ] I showed Flask running, viewed **Flask inside Docker!!** on port `8000`, and ran `docker compose down` from `Task2/`.
 - [ ] All 8 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
 - [ ] `Lab10_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My `Labs/Lab10` directory is visible on GitHub.
