@@ -177,6 +177,14 @@ cd Labs/Lab10
 
    - Screenshot as `task1_nginx_webpage.png`, showing the welcome page, the address bar with port `9000`, and your Ubuntu terminal prompt beside the browser.
 
+**Screenshot Required:**
+
+- `task1_compose_yaml.png`
+- `task1_compose_ps.png`
+- `task1_nginx_curl.png`
+- `task1_nginx_ping.png`
+- `task1_nginx_webpage.png`
+
 ---
 
 ## Task 2: Continue
