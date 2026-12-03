@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab10`  
 **Screenshot directory:** `Labs/Lab10/screenshots`
 
-In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build and run a Flask image and view its page on port `8000`. In Task 3, use Compose Watch to update the Flask app as you edit it. In Task 4, use Redis to count visits to a Flask page. In Task 5, split the Flask and Redis configuration into two Compose files.
+In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build and run a Flask image and view its page on port `8000`. In Task 3, use Compose Watch to update the Flask app as you edit it. In Task 4, use Redis to count visits to a Flask page. In Task 5, split the Flask and Redis configuration into two Compose files. In Task 6, install WordPress backed by MariaDB.
 
 ```text
 DevOps/
@@ -36,6 +36,8 @@ DevOps/
         │   ├── Dockerfile
         │   ├── infra.yaml
         │   └── compose.yaml
+        ├── Task6/
+        │   └── compose.yaml
         └── screenshots/
             ├── task1_compose_yaml.png
             ├── task1_compose_ps.png
@@ -53,7 +55,10 @@ DevOps/
             ├── task4_compose_down.png
             ├── task5_compose_files.png
             ├── task5_counter_page.png
-            └── task5_compose_down.png
+            ├── task5_compose_down.png
+            ├── task6_compose_ps.png
+            ├── task6_wordpress_dashboard.png
+            └── task6_compose_down_volumes.png
 ```
 
 The instructor supplies this README. Create the files for each task, capture your screenshots, and prepare your solution PDF.
@@ -67,11 +72,12 @@ The instructor supplies this README. Create the files for each task, capture you
 - Use Compose Watch to sync a code change into the running Flask container.
 - Connect Flask to Redis and verify that the visit count increases when the page is refreshed.
 - Use `include` to load Redis from a separate Compose file.
+- Install WordPress with a MariaDB service and inspect the project's named volumes during cleanup.
 
 ## Prerequisites
 
 - Docker and Docker Compose installed on your assigned Ubuntu server. If they are missing, follow [Lab 7, Task 1](../Lab07/README.md#task-1-install-docker-and-docker-compose).
-- Ports `9000` and `8000` available on the Ubuntu server and reachable from your browser.
+- Ports `9000`, `8000`, and `80` available on the Ubuntu server and reachable from your browser.
 - Use Docker Compose v2.22.0 or later for this lab. Task 3 uses Compose Watch and Task 5 uses `include`.
 
 ## Task List
@@ -81,7 +87,7 @@ The instructor supplies this README. Create the files for each task, capture you
 - [Task 3: Update Flask Code with Compose Watch](#task-3-update-flask-code-with-compose-watch)
 - [Task 4: Count Page Visits with Flask and Redis](#task-4-count-page-visits-with-flask-and-redis)
 - [Task 5: Split Flask and Redis into Two Compose Files](#task-5-split-flask-and-redis-into-two-compose-files)
-- [Task 6: Continue](#task-6-continue)
+- [Task 6: Run WordPress and MariaDB with Compose](#task-6-run-wordpress-and-mariadb-with-compose)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -113,7 +119,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 10 requires these 17 guided-task screenshots. Save them inside `Labs/Lab10/screenshots/` using the exact filenames below:
+Lab 10 requires these 20 guided-task screenshots. Save them inside `Labs/Lab10/screenshots/` using the exact filenames below:
 
 ```text
 task1_compose_yaml.png
@@ -133,6 +139,9 @@ task4_compose_down.png
 task5_compose_files.png
 task5_counter_page.png
 task5_compose_down.png
+task6_compose_ps.png
+task6_wordpress_dashboard.png
+task6_compose_down_volumes.png
 ```
 
 ---
@@ -589,9 +598,90 @@ cd Labs/Lab10/Task1
 
 ---
 
-## Task 6: Continue
+## Task 6: Run WordPress and MariaDB with Compose
 
-Task 6 will be added later.
+1. Create the `Task6/` directory and move into it:
+
+   ```bash
+   mkdir -p ~/DevOps/Labs/Lab10/Task6
+   ```
+
+   ```bash
+   cd ~/DevOps/Labs/Lab10/Task6
+   ```
+
+   Create `compose.yaml` with the following contents. The database passwords shown are examples for this lab:
+
+   ```yaml
+   services:
+     db:
+       image: mariadb:10.6.4-focal
+       command: --default-authentication-plugin=mysql_native_password
+       restart: always
+       volumes:
+         - db_data:/var/lib/mysql
+       environment:
+         MYSQL_ROOT_PASSWORD: somewordpress
+         MYSQL_DATABASE: wordpress
+         MYSQL_USER: wordpress
+         MYSQL_PASSWORD: wordpress
+       expose:
+         - "3306"
+         - "33060"
+
+     wordpress:
+       image: wordpress:latest
+       restart: always
+       ports:
+         - "80:80"
+       volumes:
+         - wp_data:/var/www/html
+       environment:
+         WORDPRESS_DB_HOST: db
+         WORDPRESS_DB_USER: wordpress
+         WORDPRESS_DB_PASSWORD: wordpress
+         WORDPRESS_DB_NAME: wordpress
+
+   volumes:
+     db_data:
+     wp_data:
+   ```
+
+   WordPress connects to MariaDB by the service name `db`. The `db_data` volume holds the database, and `wp_data` holds the WordPress files.
+
+2. Start both services:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Check that both services are running:
+
+   ```bash
+   docker compose ps
+   ```
+
+   - Screenshot as `task6_compose_ps.png`, showing both `db` and `wordpress` running and the port `80` mapping.
+
+4. Open `http://<server-ip>/` in your browser. If the database is still starting, wait briefly and refresh the page.
+
+   Choose a language and complete the WordPress installer. Enter a site title, your own administrator username and password, and an email address. Select **Install WordPress**, then log in to the dashboard.
+
+   - Screenshot as `task6_wordpress_dashboard.png`, showing the WordPress dashboard, the browser address bar, and your Ubuntu terminal prompt beside the browser. Keep the administrator password out of the screenshot.
+
+5. After capturing the dashboard, stop the project and remove its volumes. Run the command from `Task6/`. The `-v` option deletes this lab's `db_data` and `wp_data` volumes, including the site and database you just set up.
+
+   ```bash
+   docker compose down -v
+   ```
+
+   - Screenshot as `task6_compose_down_volumes.png`, showing the removal of both containers and the two volumes.
+
+**Screenshot Required:**
+
+- `task6_compose_ps.png`
+- `task6_wordpress_dashboard.png`
+- `task6_compose_down_volumes.png`
 
 ---
 
@@ -599,7 +689,7 @@ Task 6 will be added later.
 
 Compose starts both services on a shared network. Ubuntu reaches NGINX by its container name on that network. The browser reaches the same page on the Ubuntu server's published port `9000`.
 
-The second Compose project builds a Flask image and publishes it on port `8000`. The third uses Compose Watch to sync changes into the running container. The fourth connects Flask to Redis, which stores and increments the visit count. The fifth uses `include` to define Redis in `infra.yaml` and run both services as one project.
+The second Compose project builds a Flask image and publishes it on port `8000`. The third uses Compose Watch to sync changes into the running container. The fourth connects Flask to Redis, which stores and increments the visit count. The fifth uses `include` to define Redis in `infra.yaml` and run both services as one project. The sixth runs WordPress and MariaDB with separate volumes for the site and database.
 
 ---
 
@@ -615,13 +705,14 @@ The second Compose project builds a Flask image and publishes it on port `8000`.
 - [ ] I showed Flask and Redis running, captured the visit count before and after refreshing, and ran `docker compose down` from `Task4/`.
 - [ ] `Task5/compose.yaml` includes `infra.yaml`, and `infra.yaml` defines Redis.
 - [ ] I verified the counter on port `8000` and ran `docker compose down` from `Task5/`.
-- [ ] All 17 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
+- [ ] `Task6/compose.yaml` runs WordPress and MariaDB on the same Compose network. I completed the browser installation and captured the dashboard before running `docker compose down -v`.
+- [ ] All 20 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
 - [ ] `Lab10_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My `Labs/Lab10` directory is visible on GitHub.
 
 ## Submission
 
-Save `Task1/compose.yaml` and the task files in `Task2/`, `Task3/`, `Task4/`, and `Task5/` under `Labs/Lab10/`. Save the solution PDF as `Labs/Lab10/Lab10_Solution.pdf`. Include your full name, registration number, and GitHub username in the PDF, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab10/screenshots/`.
+Save `Task1/compose.yaml`, the files in `Task2/` through `Task5/`, and `Task6/compose.yaml` under `Labs/Lab10/`. Save the solution PDF as `Labs/Lab10/Lab10_Solution.pdf`. Include your full name, registration number, and GitHub username in the PDF, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab10/screenshots/`.
 
 If your student repository ignores PDFs, stage the solution file with `git add -f Labs/Lab10/Lab10_Solution.pdf`.
 
@@ -638,3 +729,4 @@ Submit the URL of your own `DevOps/Labs/Lab10` directory.
 - [Redis INCR command](https://redis.io/docs/latest/commands/incr/)
 - [Use Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
 - [Use include to modularize Compose files](https://docs.docker.com/reference/compose-file/include/)
+- [WordPress Docker Official Image](https://hub.docker.com/_/wordpress)
