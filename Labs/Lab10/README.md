@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab10`  
 **Screenshot directory:** `Labs/Lab10/screenshots`
 
-Use one Compose file to start Ubuntu and NGINX. Reach NGINX by its container name from Ubuntu and by port `9000` from your browser.
+In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build a Flask image and run it alongside Redis. View the Flask page on port `8000`.
 
 ```text
 DevOps/
@@ -13,32 +13,43 @@ DevOps/
     └── Lab10/
         ├── README.md
         ├── Lab10_Solution.pdf
-        ├── compose.yaml
+        ├── Task1/
+        │   └── compose.yaml
+        ├── Task2/
+        │   ├── app.py
+        │   ├── requirements.txt
+        │   ├── Dockerfile
+        │   └── compose.yaml
         └── screenshots/
             ├── task1_compose_yaml.png
             ├── task1_compose_ps.png
             ├── task1_nginx_curl.png
             ├── task1_nginx_ping.png
-            └── task1_nginx_webpage.png
+            ├── task1_nginx_webpage.png
+            ├── task2_compose_ps.png
+            ├── task2_flask_webpage.png
+            └── task2_compose_down.png
 ```
 
-The instructor supplies this README. Create your own Compose file, screenshots, and solution PDF.
+The instructor supplies this README. Create the files for each task, capture your screenshots, and prepare your solution PDF.
 
 ## Lab Objective
 
 - Start and inspect two services with Docker Compose.
 - Keep an Ubuntu container running and open an interactive Bash shell in it.
 - Reach NGINX on the Compose network and through a published host port.
+- Use Compose to build and run a Flask app with a separate Redis service, then stop both services.
 
 ## Prerequisites
 
 - Docker and Docker Compose installed on your assigned Ubuntu server. If they are missing, follow [Lab 7, Task 1](../Lab07/README.md#task-1-install-docker-and-docker-compose).
-- Port `9000` available on the Ubuntu server and reachable from your browser.
+- Ports `9000` and `8000` available on the Ubuntu server and reachable from your browser.
 
 ## Task List
 
 - [Task 1: Start Ubuntu and NGINX with Compose](#task-1-start-ubuntu-and-nginx-with-compose)
-- [Task 2: Continue](#task-2-continue)
+- [Task 2: Build and Run Flask and Redis with Compose](#task-2-build-and-run-flask-and-redis-with-compose)
+- [Task 3: Continue](#task-3-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -70,7 +81,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Task 1 requires these 5 guided-task screenshots. Save them inside `Labs/Lab10/screenshots/` using the exact filenames below:
+Lab 10 requires these 8 guided-task screenshots. Save them inside `Labs/Lab10/screenshots/` using the exact filenames below:
 
 ```text
 task1_compose_yaml.png
@@ -78,31 +89,34 @@ task1_compose_ps.png
 task1_nginx_curl.png
 task1_nginx_ping.png
 task1_nginx_webpage.png
+task2_compose_ps.png
+task2_flask_webpage.png
+task2_compose_down.png
 ```
 
 ---
 
 ## Getting Started
 
-In your existing `DevOps` repository, create the Lab 10 screenshot directory and enter the lab directory:
+In your existing `DevOps` repository, create the `Task1` and screenshot directories, then enter `Task1/`:
 
 ```bash
 cd ~/DevOps
 ```
 
 ```bash
-mkdir -p Labs/Lab10/screenshots
+mkdir -p Labs/Lab10/Task1 Labs/Lab10/screenshots
 ```
 
 ```bash
-cd Labs/Lab10
+cd Labs/Lab10/Task1
 ```
 
 ---
 
 ## Task 1: Start Ubuntu and NGINX with Compose
 
-1. Create `compose.yaml` in `Labs/Lab10/` with the following contents:
+1. Create `compose.yaml` in `Labs/Lab10/Task1/` with the following contents:
 
    ```yaml
    services:
@@ -129,7 +143,7 @@ cd Labs/Lab10
    docker compose up
    ```
 
-   Leave this terminal open. Open a second terminal on the same Ubuntu server and go to `~/DevOps/Labs/Lab10` for the remaining commands.
+   Leave this terminal open. Open a second terminal on the same Ubuntu server and go to `~/DevOps/Labs/Lab10/Task1` for the remaining commands.
 
 3. Check that both containers are running:
 
@@ -187,9 +201,116 @@ cd Labs/Lab10
 
 ---
 
-## Task 2: Continue
+## Task 2: Build and Run Flask and Redis with Compose
 
-Task 2 will be added later.
+1. Create the `Task2` directory:
+
+   ```bash
+   mkdir -p ~/DevOps/Labs/Lab10/Task2
+   ```
+
+   Create the four files inside `Task2/`:
+
+   **`app.py`**
+
+   ```python
+   from flask import Flask
+   import os
+
+   app = Flask(__name__)
+
+   @app.route("/")
+   def hello():
+       return "Flask inside Docker!!"
+
+   if __name__ == "__main__":
+       port = int(os.environ.get("PORT", 5000))
+       app.run(debug=False, host="0.0.0.0", port=port)
+   ```
+
+   **`requirements.txt`**
+
+   ```text
+   flask
+   redis
+   ```
+
+   **`Dockerfile`**
+
+   ```dockerfile
+   FROM python:3.10-alpine
+   WORKDIR /code
+   ENV FLASK_APP=app.py
+   ENV FLASK_RUN_HOST=0.0.0.0
+   COPY requirements.txt .
+   RUN pip install --no-cache-dir -r requirements.txt
+   COPY . .
+   EXPOSE 5000
+   CMD ["flask", "run", "--debug"]
+   ```
+
+   **`compose.yaml`**
+
+   ```yaml
+   services:
+     web:
+       build: .
+       ports:
+         - "8000:5000"
+       depends_on:
+         - redis
+
+     redis:
+       image: redis:alpine
+   ```
+
+   Compose builds the Flask image from the Dockerfile in this directory and starts a separate Redis service. The Flask route returns a message without reading from Redis.
+
+2. Move into `Task2/`:
+
+   ```bash
+   cd ~/DevOps/Labs/Lab10/Task2
+   ```
+
+   Build and start the services in the background:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   Check that both services are running:
+
+   ```bash
+   docker compose ps
+   ```
+
+   - Screenshot as `task2_compose_ps.png`, showing both the `web` and `redis` services running and the `8000:5000` mapping for Flask.
+
+3. Open `http://<server-ip>:8000` in your browser. Replace `<server-ip>` with your assigned Ubuntu server's IP address. The page should display **Flask inside Docker!!**
+
+   Keep access to port `8000` limited to your lab client while Flask debug mode is enabled.
+
+   - Screenshot as `task2_flask_webpage.png`, showing the Flask message, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
+
+4. After capturing the webpage, stop the Task 2 services. Run this command from `Task2/`:
+
+   ```bash
+   docker compose down
+   ```
+
+   - Screenshot as `task2_compose_down.png`, showing the command and the removal of the Task 2 containers.
+
+**Screenshot Required:**
+
+- `task2_compose_ps.png`
+- `task2_flask_webpage.png`
+- `task2_compose_down.png`
+
+---
+
+## Task 3: Continue
+
+Task 3 will be added later.
 
 ---
 
@@ -197,20 +318,24 @@ Task 2 will be added later.
 
 Compose starts both services on a shared network. Ubuntu reaches NGINX by its container name on that network. The browser reaches the same page on the Ubuntu server's published port `9000`.
 
+The second Compose project builds a Flask image, starts Redis alongside it, and publishes the Flask page on port `8000`. `docker compose down` removes the Task 2 containers and network.
+
 ---
 
 ## Final Submission Checklist
 
-- [ ] `compose.yaml` defines both services, keeps Ubuntu running, and publishes NGINX on port `9000`.
-- [ ] `docker compose ps` shows both containers running.
+- [ ] `Task1/compose.yaml` keeps Ubuntu running and publishes NGINX on port `9000`.
+- [ ] `docker compose ps` shows Ubuntu and NGINX running in Task 1.
 - [ ] I captured successful `curl` and `ping` results and the browser welcome page.
-- [ ] All 5 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
+- [ ] `Task2/` contains `app.py`, `requirements.txt`, `Dockerfile`, and `compose.yaml`.
+- [ ] I showed Flask and Redis running, viewed **Flask inside Docker!!** on port `8000`, and ran `docker compose down` from `Task2/`.
+- [ ] All 8 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
 - [ ] `Lab10_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My `Labs/Lab10` directory is visible on GitHub.
 
 ## Submission
 
-Save your Compose file as `Labs/Lab10/compose.yaml` and the solution PDF as `Labs/Lab10/Lab10_Solution.pdf`. Include your full name, registration number, and GitHub username in the PDF, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab10/screenshots/`.
+Save `Task1/compose.yaml` and all four `Task2/` files in `Labs/Lab10/`. Save the solution PDF as `Labs/Lab10/Lab10_Solution.pdf`. Include your full name, registration number, and GitHub username in the PDF, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab10/screenshots/`.
 
 If your student repository ignores PDFs, stage the solution file with `git add -f Labs/Lab10/Lab10_Solution.pdf`.
 
@@ -222,3 +347,5 @@ Submit the URL of your own `DevOps/Labs/Lab10` directory.
 - [Start services with Docker Compose](https://docs.docker.com/reference/cli/docker/compose/up/)
 - [Networking in Compose](https://docs.docker.com/compose/how-tos/networking/)
 - [Open a shell in a running container](https://docs.docker.com/reference/cli/docker/container/exec/)
+- [Stop services with Docker Compose](https://docs.docker.com/reference/cli/docker/compose/down/)
+- [Flask command line](https://flask.palletsprojects.com/en/stable/cli/)
