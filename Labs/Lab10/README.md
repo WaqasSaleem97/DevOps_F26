@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab10`  
 **Screenshot directory:** `Labs/Lab10/screenshots`
 
-In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build and run a Flask image and view its page on port `8000`. In Task 3, use Redis to count visits to a Flask page.
+In Task 1, use Compose to start Ubuntu and NGINX. Reach NGINX by name from Ubuntu and from your browser on port `9000`. In Task 2, build and run a Flask image and view its page on port `8000`. In Task 3, use Compose Watch to update the Flask app as you edit it. In Task 4, use Redis to count visits to a Flask page.
 
 ```text
 DevOps/
@@ -25,6 +25,11 @@ DevOps/
         │   ├── requirements.txt
         │   ├── Dockerfile
         │   └── compose.yaml
+        ├── Task4/
+        │   ├── app.py
+        │   ├── requirements.txt
+        │   ├── Dockerfile
+        │   └── compose.yaml
         └── screenshots/
             ├── task1_compose_yaml.png
             ├── task1_compose_ps.png
@@ -34,10 +39,12 @@ DevOps/
             ├── task2_compose_ps.png
             ├── task2_flask_webpage.png
             ├── task2_compose_down.png
-            ├── task3_compose_ps.png
-            ├── task3_counter_first_visit.png
-            ├── task3_counter_after_refresh.png
-            └── task3_compose_down.png
+            ├── task3_compose_watch.png
+            ├── task3_flask_updated_page.png
+            ├── task4_compose_ps.png
+            ├── task4_counter_first_visit.png
+            ├── task4_counter_after_refresh.png
+            └── task4_compose_down.png
 ```
 
 The instructor supplies this README. Create the files for each task, capture your screenshots, and prepare your solution PDF.
@@ -48,19 +55,22 @@ The instructor supplies this README. Create the files for each task, capture you
 - Keep an Ubuntu container running and open an interactive Bash shell in it.
 - Reach NGINX on the Compose network and through a published host port.
 - Use Compose to build, run, and stop a Flask app.
+- Use Compose Watch to sync a code change into the running Flask container.
 - Connect Flask to Redis and verify that the visit count increases when the page is refreshed.
 
 ## Prerequisites
 
 - Docker and Docker Compose installed on your assigned Ubuntu server. If they are missing, follow [Lab 7, Task 1](../Lab07/README.md#task-1-install-docker-and-docker-compose).
 - Ports `9000` and `8000` available on the Ubuntu server and reachable from your browser.
+- Docker Compose v2.22.0 or later for Task 3's Watch feature.
 
 ## Task List
 
 - [Task 1: Start Ubuntu and NGINX with Compose](#task-1-start-ubuntu-and-nginx-with-compose)
 - [Task 2: Build and Run Flask with Compose](#task-2-build-and-run-flask-with-compose)
-- [Task 3: Count Page Visits with Flask and Redis](#task-3-count-page-visits-with-flask-and-redis)
-- [Task 4: Continue](#task-4-continue)
+- [Task 3: Update Flask Code with Compose Watch](#task-3-update-flask-code-with-compose-watch)
+- [Task 4: Count Page Visits with Flask and Redis](#task-4-count-page-visits-with-flask-and-redis)
+- [Task 5: Continue](#task-5-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -92,7 +102,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 10 requires these 12 guided-task screenshots. Save them inside `Labs/Lab10/screenshots/` using the exact filenames below:
+Lab 10 requires these 14 guided-task screenshots. Save them inside `Labs/Lab10/screenshots/` using the exact filenames below:
 
 ```text
 task1_compose_yaml.png
@@ -103,10 +113,12 @@ task1_nginx_webpage.png
 task2_compose_ps.png
 task2_flask_webpage.png
 task2_compose_down.png
-task3_compose_ps.png
-task3_counter_first_visit.png
-task3_counter_after_refresh.png
-task3_compose_down.png
+task3_compose_watch.png
+task3_flask_updated_page.png
+task4_compose_ps.png
+task4_counter_first_visit.png
+task4_counter_after_refresh.png
+task4_compose_down.png
 ```
 
 ---
@@ -317,15 +329,75 @@ cd Labs/Lab10/Task1
 
 ---
 
-## Task 3: Count Page Visits with Flask and Redis
+## Task 3: Update Flask Code with Compose Watch
 
-1. Finish the `docker compose down` step in `Task2/` before starting this task. Both examples use port `8000`. Create the `Task3` directory:
+1. Finish the `docker compose down` step in `Task2/` to free port `8000`. Create `Task3/` and copy the four files from `Task2/` into it:
 
    ```bash
    mkdir -p ~/DevOps/Labs/Lab10/Task3
    ```
 
-   Create these four files inside `Task3/`:
+   ```bash
+   cp ~/DevOps/Labs/Lab10/Task2/{app.py,requirements.txt,Dockerfile,compose.yaml} ~/DevOps/Labs/Lab10/Task3/
+   ```
+
+2. In `Task3/`, replace the contents of `compose.yaml` with:
+
+   ```yaml
+   services:
+     web:
+       build: .
+       ports:
+         - "8000:5000"
+       develop:
+         watch:
+           - action: sync
+             path: .
+             target: /code
+   ```
+
+   Compose watches the files in `Task3/` and syncs changes to `/code` inside the container.
+
+3. Move into `Task3/`:
+
+   ```bash
+   cd ~/DevOps/Labs/Lab10/Task3
+   ```
+
+   Start the service with Watch enabled:
+
+   ```bash
+   docker compose up --watch
+   ```
+
+   Leave this terminal open. Visit `http://<server-ip>:8000` in your browser and check that it displays **Flask inside Docker!!**
+
+4. While Watch is running, open `Task3/app.py` in your editor. Change the text returned by `hello()` to **Flask updated with Compose Watch!**, then save the file. Watch syncs the edit, and Flask's debug reloader picks it up.
+
+   - Screenshot as `task3_compose_watch.png`, showing the Watch output after saving `app.py` and your Ubuntu terminal identity.
+
+5. Refresh `http://<server-ip>:8000`. The page should now display **Flask updated with Compose Watch!**
+
+   - Screenshot as `task3_flask_updated_page.png`, showing the updated message, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
+
+6. In the terminal running Watch, press **Ctrl+C** after capturing the screenshots. This stops the Task 3 container and frees port `8000` for Task 4.
+
+**Screenshot Required:**
+
+- `task3_compose_watch.png`
+- `task3_flask_updated_page.png`
+
+---
+
+## Task 4: Count Page Visits with Flask and Redis
+
+1. Stop Compose Watch in `Task3/` before starting this task. Both Flask projects use port `8000`. Create the `Task4` directory:
+
+   ```bash
+   mkdir -p ~/DevOps/Labs/Lab10/Task4
+   ```
+
+   Create these four files inside `Task4/`:
 
    **`app.py`**
 
@@ -383,10 +455,10 @@ cd Labs/Lab10/Task1
 
    Flask connects to Redis at `redis:6379` on the Compose network. The hostname `redis` matches the service name in `compose.yaml`. Each request to `/` increments the `hits` key in Redis and returns the updated count.
 
-2. Move into `Task3/`:
+2. Move into `Task4/`:
 
    ```bash
-   cd ~/DevOps/Labs/Lab10/Task3
+   cd ~/DevOps/Labs/Lab10/Task4
    ```
 
    Build and start the Flask and Redis services:
@@ -401,38 +473,38 @@ cd Labs/Lab10/Task1
    docker compose ps
    ```
 
-   - Screenshot as `task3_compose_ps.png`, showing the `web` and `redis` services running and the `8000:5000` port mapping.
+   - Screenshot as `task4_compose_ps.png`, showing the `web` and `redis` services running and the `8000:5000` port mapping.
 
 3. Open `http://<server-ip>:8000` in your browser. The page will display your visit count. On a fresh Redis instance, the first request to `/` returns `Hello! You have visited this page 1 times.`
 
    Keep access to port `8000` limited to your lab client while Flask debug mode is enabled.
 
-   - Screenshot as `task3_counter_first_visit.png`, showing the first count, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
+   - Screenshot as `task4_counter_first_visit.png`, showing the first count, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
 
 4. Refresh the page and check that the count increases. Refresh again to see it continue to rise.
 
-   - Screenshot as `task3_counter_after_refresh.png`, showing the higher count, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
+   - Screenshot as `task4_counter_after_refresh.png`, showing the higher count, the address bar with port `8000`, and your Ubuntu terminal prompt beside the browser.
 
-5. After capturing your screenshots, stop the services from `Task3/`:
+5. After capturing your screenshots, stop the services from `Task4/`:
 
    ```bash
    docker compose down
    ```
 
-   - Screenshot as `task3_compose_down.png`, showing the command and the removal of the Flask and Redis containers.
+   - Screenshot as `task4_compose_down.png`, showing the command and the removal of the Flask and Redis containers.
 
 **Screenshot Required:**
 
-- `task3_compose_ps.png`
-- `task3_counter_first_visit.png`
-- `task3_counter_after_refresh.png`
-- `task3_compose_down.png`
+- `task4_compose_ps.png`
+- `task4_counter_first_visit.png`
+- `task4_counter_after_refresh.png`
+- `task4_compose_down.png`
 
 ---
 
-## Task 4: Continue
+## Task 5: Continue
 
-Task 4 will be added later.
+Task 5 will be added later.
 
 ---
 
@@ -440,7 +512,7 @@ Task 4 will be added later.
 
 Compose starts both services on a shared network. Ubuntu reaches NGINX by its container name on that network. The browser reaches the same page on the Ubuntu server's published port `9000`.
 
-The second Compose project builds a Flask image and publishes the Flask page on port `8000`. The third project connects Flask to Redis, which stores and increments the visit count. `docker compose down` removes each project's containers and network.
+The second Compose project builds a Flask image and publishes it on port `8000`. The third uses Compose Watch to sync changes into the running container. The fourth connects Flask to Redis, which stores and increments the visit count.
 
 ---
 
@@ -451,15 +523,16 @@ The second Compose project builds a Flask image and publishes the Flask page on 
 - [ ] I captured successful `curl` and `ping` results and the browser welcome page.
 - [ ] `Task2/` contains `app.py`, `requirements.txt`, `Dockerfile`, and `compose.yaml`.
 - [ ] I showed Flask running, viewed **Flask inside Docker!!** on port `8000`, and ran `docker compose down` from `Task2/`.
-- [ ] `Task3/` contains `app.py`, `requirements.txt`, `Dockerfile`, and `compose.yaml`.
-- [ ] I showed Flask and Redis running, captured the visit count before and after refreshing, and ran `docker compose down` from `Task3/`.
-- [ ] All 12 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
+- [ ] I ran `docker compose up --watch` in `Task3/` and captured the synced change and updated Flask page.
+- [ ] `Task4/` contains `app.py`, `requirements.txt`, `Dockerfile`, and `compose.yaml`.
+- [ ] I showed Flask and Redis running, captured the visit count before and after refreshing, and ran `docker compose down` from `Task4/`.
+- [ ] All 14 screenshots use the exact filenames in `Labs/Lab10/screenshots/`.
 - [ ] `Lab10_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My `Labs/Lab10` directory is visible on GitHub.
 
 ## Submission
 
-Save `Task1/compose.yaml` and the four files for each of `Task2/` and `Task3/` in `Labs/Lab10/`. Save the solution PDF as `Labs/Lab10/Lab10_Solution.pdf`. Include your full name, registration number, and GitHub username in the PDF, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab10/screenshots/`.
+Save `Task1/compose.yaml` and the four files for each of `Task2/`, `Task3/`, and `Task4/` in `Labs/Lab10/`. Save the solution PDF as `Labs/Lab10/Lab10_Solution.pdf`. Include your full name, registration number, and GitHub username in the PDF, then add the required screenshots in task order with a short caption for each. Keep the original screenshots in `Labs/Lab10/screenshots/`.
 
 If your student repository ignores PDFs, stage the solution file with `git add -f Labs/Lab10/Lab10_Solution.pdf`.
 
@@ -474,3 +547,4 @@ Submit the URL of your own `DevOps/Labs/Lab10` directory.
 - [Stop services with Docker Compose](https://docs.docker.com/reference/cli/docker/compose/down/)
 - [Flask command line](https://flask.palletsprojects.com/en/stable/cli/)
 - [Redis INCR command](https://redis.io/docs/latest/commands/incr/)
+- [Use Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
