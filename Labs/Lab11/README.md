@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab11`  
 **Screenshot directory:** `Labs/Lab11/screenshots`
 
-Build the Node.js image from the `staging` branch and publish it to Docker Hub. Then run the app, MongoDB, and Mongo Express with Docker Compose using the image from your registry.
+Build the Node.js image from the `staging` branch and publish it to Docker Hub. Then run the app, MongoDB, and Mongo Express with Docker Compose using the published image, and push the same image to your Nexus registry.
 
 ```text
 DevOps/
@@ -13,7 +13,7 @@ DevOps/
     └── Lab11/
         ├── README.md
         ├── Lab11_Solution.pdf
-        ├── assets/                  # Instructor Docker Hub examples
+        ├── assets/                  # Instructor registry examples
         └── screenshots/
             ├── task1_image_build.png
             ├── task1_push_denied.png
@@ -25,7 +25,10 @@ DevOps/
             ├── task2_compose_pull.png
             ├── task2_compose_ps.png
             ├── task2_mongo_express_webpage.png
-            └── task2_profile_webpage.png
+            ├── task2_profile_webpage.png
+            ├── task3_nexus_login.png
+            ├── task3_nexus_push.png
+            └── task3_nexus_tag.png
 ```
 
 The instructor supplies this README and the example images in `assets/`. Keep the Node.js clone at `~/nodejs-app-staging` and save your own screenshots in the lab submission folder.
@@ -35,18 +38,21 @@ The instructor supplies this README and the example images in `assets/`. Keep th
 - Build and tag an image for a repository in your Docker Hub namespace.
 - Use a personal access token to sign in to Docker CLI and push the image.
 - Update Compose to pull the published app image, then verify the full stack in the terminal and the browser.
+- Tag and push the app image to a Nexus Docker hosted repository.
 
 ## Prerequisites
 
 - Git, Docker, and Docker Compose installed on your assigned Ubuntu server.
 - A Docker Hub account with a verified email address.
 - Ports `3000`, `8080`, and `27017` free on the Ubuntu server. Finish Lab 10 Task 7 cleanup first if that stack is still running.
+- For Task 3, use your Lab 06 Nexus instance with ports `8006` and `8007`. If it was deleted, Task 3 shows how to recreate it.
 
 ## Task List
 
 - [Task 1: Build and Push an Image to Docker Hub](#task-1-build-and-push-an-image-to-docker-hub)
 - [Task 2: Run the Docker Hub Image with Compose](#task-2-run-the-docker-hub-image-with-compose)
-- [Task 3: Continue](#task-3-continue)
+- [Task 3: Push an Image to the Nexus Registry](#task-3-push-an-image-to-the-nexus-registry)
+- [Task 4: Continue](#task-4-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -78,7 +84,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 11 requires these 11 guided-task screenshots. Save them inside `Labs/Lab11/screenshots/` using the exact filenames below:
+Lab 11 requires these 14 guided-task screenshots. Save them inside `Labs/Lab11/screenshots/` using the exact filenames below:
 
 ```text
 task1_image_build.png
@@ -92,6 +98,9 @@ task2_compose_pull.png
 task2_compose_ps.png
 task2_mongo_express_webpage.png
 task2_profile_webpage.png
+task3_nexus_login.png
+task3_nexus_push.png
+task3_nexus_tag.png
 ```
 
 ---
@@ -255,15 +264,106 @@ Replace `DOCKERHUB_USERNAME` in the commands and YAML with your Docker Hub usern
 
 ---
 
-## Task 3: Continue
+## Task 3: Push an Image to the Nexus Registry
 
-Task 3 will be added later.
+Use the Nexus instance from Lab 06. Replace `NEXUS_HOST` below with your assigned Ubuntu server's IP address. Port `8006` is for the Nexus web interface; port `8007` is for Docker commands.
+
+1. If the `nexus` container is already running, reuse it. If it exists but is stopped, run `docker start nexus`. If it was deleted, recreate it:
+
+   ```bash
+   docker run -d \
+     --name nexus \
+     --restart unless-stopped \
+     -p 8006:8081 \
+     -p 8007:8007 \
+     -v nexus-data:/nexus-data \
+     sonatype/nexus3:latest
+   ```
+
+   Wait for Nexus to open at `http://NEXUS_HOST:8006`. If this is a fresh Nexus instance, finish the [initial setup in Lab 06, Task 1](../Lab06/README.md#task-1-run-nexus-repository-and-complete-the-initial-setup).
+
+2. If the `docker-hosted` repository does not exist, follow [Lab 06, Task 6](../Lab06/README.md#task-6-create-a-nexus-blob-store-and-docker-hosted-repository) to create it. Check that it is online and its HTTP connector is `8007`. In Nexus settings, open **Realms** and make sure **Docker Bearer Token Realm** is active.
+
+3. On Ubuntu, configure Docker to allow HTTP for your lab registry:
+
+   ```bash
+   sudo mkdir -p /etc/docker
+   ```
+
+   ```bash
+   sudo nano /etc/docker/daemon.json
+   ```
+
+   Add the entry below with your Ubuntu server's IP. If the file already contains settings, keep them and add the endpoint to the existing `insecure-registries` list or add that key if it is missing.
+
+   ```json
+   {
+     "insecure-registries": [
+       "NEXUS_HOST:8007"
+     ]
+   }
+   ```
+
+   Save the file and reload Docker so it applies the change:
+
+   ```bash
+   sudo systemctl reload docker
+   ```
+
+4. Sign in with a Nexus account that can push to `docker-hosted`:
+
+   ```bash
+   docker login NEXUS_HOST:8007
+   ```
+
+   - Screenshot as `task3_nexus_login.png`, showing the registry address and `Login Succeeded` without any credentials.
+
+   View the Docker CLI configuration privately:
+
+   ```bash
+   cat ~/.docker/config.json
+   ```
+
+   Docker can store encoded credentials in this file, or use a credential helper to store them separately. Do not screenshot, copy or submit the file contents.
+
+5. Tag the Docker Hub image that Compose pulled in Task 2 for the Nexus registry:
+
+   ```bash
+   docker tag DOCKERHUB_USERNAME/my-app:1.0 \
+     NEXUS_HOST:8007/my-app:1.0
+   ```
+
+   Push that tag to Nexus:
+
+   ```bash
+   docker push NEXUS_HOST:8007/my-app:1.0
+   ```
+
+   - Screenshot as `task3_nexus_push.png`, showing the push command and its successful result.
+
+6. Open `http://NEXUS_HOST:8006` and select **Browse → docker-hosted**. Expand **v2 → my-app → tags** and check that **1.0** is listed.
+
+   ![Nexus Browse view showing docker-hosted, my-app and tag 1.0](assets/nexus-docker-hosted-tag.webp)
+
+   - Screenshot as `task3_nexus_tag.png`, showing tag `1.0` in Nexus, the address bar with port `8006`, and your Ubuntu terminal beside the browser.
+
+**Screenshot Required:**
+
+- `task3_nexus_login.png`
+- `task3_nexus_push.png`
+- `task3_nexus_tag.png`
+
+---
+
+## Task 4: Continue
+
+Task 4 will be added later.
 
 ---
 
 ## Summary
 
-You built and published a Docker image, authenticated using a personal access token, and used Compose to pull and run the same image from Docker Hub.
+You built and published a Docker image, authenticated using a personal access token, and used Compose to pull and run the same image from Docker Hub. You also tagged and pushed the image to Nexus.
 
 ---
 
@@ -274,7 +374,8 @@ You built and published a Docker image, authenticated using a personal access to
 - [ ] I verified the tag on Docker Hub and removed the local image tag.
 - [ ] The Compose file references the Docker Hub image for `my-app` and that service has no `build: .`.
 - [ ] I verified that Compose pulled the image and that Mongo Express and the profile app opened on ports `8080` and `3000`.
-- [ ] All 11 screenshots use the exact filenames in `Labs/Lab11/screenshots/`.
+- [ ] I pushed `my-app:1.0` to `docker-hosted` and verified tag `1.0` in Nexus.
+- [ ] All 14 screenshots use the exact filenames in `Labs/Lab11/screenshots/`.
 - [ ] `Lab11_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My `Labs/Lab11` directory is visible on GitHub.
 
@@ -293,3 +394,5 @@ Submit the URL of your own `DevOps/Labs/Lab11` directory.
 - [Docker CLI: Log in to a registry](https://docs.docker.com/reference/cli/docker/login/)
 - [Docker CLI: Image tag format](https://docs.docker.com/reference/cli/docker/image/tag/)
 - [Docker Compose: Start services](https://docs.docker.com/reference/cli/docker/compose/up/)
+- [Docker daemon: Insecure registries](https://docs.docker.com/reference/cli/dockerd/#insecure-registries)
+- [Sonatype Nexus: Docker authentication](https://help.sonatype.com/en/docker-authentication.html)
