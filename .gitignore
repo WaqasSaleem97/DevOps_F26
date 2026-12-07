@@ -5,10 +5,3 @@
 *.pdf
 *.xlsx
 *.xls
-
-# Required solution PDFs for DevOps Labs 7–11
-!/Labs/Lab07/Lab7_Solution.pdf
-!/Labs/Lab08/Lab8_Solution.pdf
-!/Labs/Lab09/Lab9_Solution.pdf
-!/Labs/Lab10/Lab10_Solution.pdf
-!/Labs/Lab11/Lab11_Solution.pdf
