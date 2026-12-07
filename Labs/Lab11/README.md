@@ -28,7 +28,8 @@ DevOps/
             ├── task2_profile_webpage.png
             ├── task3_nexus_login.png
             ├── task3_nexus_push.png
-            └── task3_nexus_tag.png
+            ├── task3_nexus_tag.png
+            └── task4_registry_logout.png
 ```
 
 The instructor supplies this README and the example images in `assets/`. Keep the Node.js clone at `~/nodejs-app-staging` and save your own screenshots in the lab submission folder.
@@ -39,6 +40,7 @@ The instructor supplies this README and the example images in `assets/`. Keep th
 - Use a personal access token to sign in to Docker CLI and push the image.
 - Update Compose to pull the published app image, then verify the full stack in the terminal and the browser.
 - Tag and push the app image to a Nexus Docker hosted repository.
+- Log out of both registries and verify that their saved logins are removed.
 
 ## Prerequisites
 
@@ -52,7 +54,8 @@ The instructor supplies this README and the example images in `assets/`. Keep th
 - [Task 1: Build and Push an Image to Docker Hub](#task-1-build-and-push-an-image-to-docker-hub)
 - [Task 2: Run the Docker Hub Image with Compose](#task-2-run-the-docker-hub-image-with-compose)
 - [Task 3: Push an Image to the Nexus Registry](#task-3-push-an-image-to-the-nexus-registry)
-- [Task 4: Continue](#task-4-continue)
+- [Task 4: Log Out of Docker Hub and Nexus](#task-4-log-out-of-docker-hub-and-nexus)
+- [Task 5: Continue](#task-5-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -84,7 +87,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 11 requires these 14 guided-task screenshots. Save them inside `Labs/Lab11/screenshots/` using the exact filenames below:
+Lab 11 requires these 15 guided-task screenshots. Save them inside `Labs/Lab11/screenshots/` using the exact filenames below:
 
 ```text
 task1_image_build.png
@@ -101,6 +104,7 @@ task2_profile_webpage.png
 task3_nexus_login.png
 task3_nexus_push.png
 task3_nexus_tag.png
+task4_registry_logout.png
 ```
 
 ---
@@ -318,14 +322,6 @@ Use the Nexus instance from Lab 06. Replace `NEXUS_HOST` below with your assigne
 
    - Screenshot as `task3_nexus_login.png`, showing the registry address and `Login Succeeded` without any credentials.
 
-   View the Docker CLI configuration privately:
-
-   ```bash
-   cat ~/.docker/config.json
-   ```
-
-   Docker can store encoded credentials in this file, or use a credential helper to store them separately. Do not screenshot, copy or submit the file contents.
-
 5. Tag the Docker Hub image that Compose pulled in Task 2 for the Nexus registry:
 
    ```bash
@@ -355,15 +351,55 @@ Use the Nexus instance from Lab 06. Replace `NEXUS_HOST` below with your assigne
 
 ---
 
-## Task 4: Continue
+## Task 4: Log Out of Docker Hub and Nexus
 
-Task 4 will be added later.
+Use the same Ubuntu account as in Tasks 1 and 3. Replace `NEXUS_HOST` with the IP address you used for the Nexus login in Task 3.
+
+1. Check the Docker CLI configuration before logging out:
+
+   ```bash
+   cat ~/.docker/config.json
+   ```
+
+   Under `auths`, look for Docker Hub (usually `https://index.docker.io/v1/`) and your Nexus address (`NEXUS_HOST:8007`). If Docker uses a credential helper, it can store the credentials separately. View both config checks in this task privately; the file can contain encoded credentials. Do not screenshot or submit its contents.
+
+2. Clear the config output from view and log out of Docker Hub:
+
+   ```bash
+   docker logout
+   ```
+
+3. Log out of Nexus:
+
+   ```bash
+   docker logout NEXUS_HOST:8007
+   ```
+
+   - Screenshot as `task4_registry_logout.png`, showing both logout commands and their output in one terminal view. Keep the config file output out of the screenshot.
+
+4. Check the Docker CLI configuration again:
+
+   ```bash
+   cat ~/.docker/config.json
+   ```
+
+   If the two registry entries were listed in `auths`, confirm they are gone. `auths` may be empty or absent if there are no other registry logins.
+
+**Screenshot Required:**
+
+- `task4_registry_logout.png`
+
+---
+
+## Task 5: Continue
+
+Task 5 will be added later.
 
 ---
 
 ## Summary
 
-You built and published a Docker image, authenticated using a personal access token, and used Compose to pull and run the same image from Docker Hub. You also tagged and pushed the image to Nexus.
+You built and published a Docker image, authenticated using a personal access token, and used Compose to pull and run the same image from Docker Hub. You also tagged and pushed the image to Nexus, then logged out of both registries.
 
 ---
 
@@ -375,7 +411,8 @@ You built and published a Docker image, authenticated using a personal access to
 - [ ] The Compose file references the Docker Hub image for `my-app` and that service has no `build: .`.
 - [ ] I verified that Compose pulled the image and that Mongo Express and the profile app opened on ports `8080` and `3000`.
 - [ ] I pushed `my-app:1.0` to `docker-hosted` and verified tag `1.0` in Nexus.
-- [ ] All 14 screenshots use the exact filenames in `Labs/Lab11/screenshots/`.
+- [ ] I logged out of Docker Hub and Nexus and checked that both logins were removed.
+- [ ] All 15 screenshots use the exact filenames in `Labs/Lab11/screenshots/`.
 - [ ] `Lab11_Solution.pdf` contains my identity, captions, and the required evidence in task order.
 - [ ] My `Labs/Lab11` directory is visible on GitHub.
 
@@ -392,6 +429,7 @@ Submit the URL of your own `DevOps/Labs/Lab11` directory.
 - [Docker Hub: Create a repository](https://docs.docker.com/docker-hub/repos/create/)
 - [Docker Hub: Create and manage personal access tokens](https://docs.docker.com/security/access-tokens/personal-access-tokens/)
 - [Docker CLI: Log in to a registry](https://docs.docker.com/reference/cli/docker/login/)
+- [Docker CLI: Log out of a registry](https://docs.docker.com/reference/cli/docker/logout/)
 - [Docker CLI: Image tag format](https://docs.docker.com/reference/cli/docker/image/tag/)
 - [Docker Compose: Start services](https://docs.docker.com/reference/cli/docker/compose/up/)
 - [Docker daemon: Insecure registries](https://docs.docker.com/reference/cli/dockerd/#insecure-registries)
