@@ -55,7 +55,6 @@ The instructor supplies this README and the example images in `assets/`. Keep th
 - [Task 2: Run the Docker Hub Image with Compose](#task-2-run-the-docker-hub-image-with-compose)
 - [Task 3: Push an Image to the Nexus Registry](#task-3-push-an-image-to-the-nexus-registry)
 - [Task 4: Log Out of Docker Hub and Nexus](#task-4-log-out-of-docker-hub-and-nexus)
-- [Task 5: Continue](#task-5-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -388,12 +387,6 @@ Use the same Ubuntu account as in Tasks 1 and 3. Replace `NEXUS_HOST` with the I
 **Screenshot Required:**
 
 - `task4_registry_logout.png`
-
----
-
-## Task 5: Continue
-
-Task 5 will be added later.
 
 ---
 
