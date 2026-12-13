@@ -6,7 +6,7 @@
 **Submission directory:** `Assignments/Assignment01`  
 **Screenshot directory:** `Assignments/Assignment01/screenshots`
 
-Start with the [Docker-multi-container starter project](https://github.com/WaqasSaleem97/Docker-multi-container). Give Redis persistent storage, add five Flask pages in separate containers, and run the completed ten-service application through Docker Compose.
+Start with the [Docker-multi-container starter project](https://github.com/WaqasSaleem97/Docker-multi-container). The starter already handles Redis persistence and login. Add five Flask pages in separate containers, run the ten-service application, and prove that a saved account survives container recreation.
 
 ```text
 DevOps/
@@ -18,11 +18,9 @@ DevOps/
         └── screenshots/
             ├── task1_clone_starter.png
             ├── task1_starter_services.png
-            ├── task2_redis_persistence_config.png
-            ├── task2_password_hashing.png
+            ├── task2_five_running_containers.png
             ├── task3_flask_page_and_dockerfile.png
             ├── task3_page_service_files.png
-            ├── task4_gateway_routes.png
             ├── task4_compose_config.png
             ├── task4_ten_running_containers.png
             ├── task4_redis_volume.png
@@ -40,10 +38,10 @@ DevOps/
 
 ## Assignment Objective
 
-- Mount a named Redis volume and prove that a saved account survives container recreation.
+- Verify that the starter’s named Redis volume keeps a saved account when the containers are recreated.
 - Serve About Us, Contact Us, Privacy Policy, Settings, and Credits from five new Flask containers.
 - Connect the services on the Compose network and use the main web app as the browser entry point.
-- Keep Redis credentials out of Git, document how to run the app, and submit the complete source and evidence.
+- Document how to run the app and submit the source and evidence without private files.
 
 ## Prerequisites
 
@@ -55,7 +53,7 @@ DevOps/
 ## Task List
 
 - [Task 1: Clone and Inspect the Starter Project](#task-1-clone-and-inspect-the-starter-project)
-- [Task 2: Make Redis Persistent and Protect Credentials](#task-2-make-redis-persistent-and-protect-credentials)
+- [Task 2: Run the Prepared Starter](#task-2-run-the-prepared-starter)
 - [Task 3: Add Five Flask Page Containers](#task-3-add-five-flask-page-containers)
 - [Task 4: Connect the Services and Start the Stack](#task-4-connect-the-services-and-start-the-stack)
 - [Task 5: Verify the Pages and Prove Redis Persistence](#task-5-verify-the-pages-and-prove-redis-persistence)
@@ -76,16 +74,14 @@ DevOps/
 
 ### Required Screenshot Filenames
 
-Assignment 01 requires these 20 guided-task screenshots:
+Assignment 01 requires these 18 guided-task screenshots:
 
 ```text
 task1_clone_starter.png
 task1_starter_services.png
-task2_redis_persistence_config.png
-task2_password_hashing.png
+task2_five_running_containers.png
 task3_flask_page_and_dockerfile.png
 task3_page_service_files.png
-task4_gateway_routes.png
 task4_compose_config.png
 task4_ten_running_containers.png
 task4_redis_volume.png
@@ -150,77 +146,25 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
 ---
 
-## Task 2: Make Redis Persistent and Protect Credentials
+## Task 2: Run the Prepared Starter
 
-1. Replace the starter Redis service in `compose.yaml` with the configuration below. Remove the original `6379:6379` mapping, keep the other services for now, and add the named volume at the end of the file. Start the stack in Task 4.
+1. From the starter clone, build and start the five existing services. If host port 5000 is busy, run `export APP_PORT=5005` in the same shell before starting Docker Compose.
 
-   ```yaml
-   services:
-     redis:
-       image: redis:alpine
-       command: ["redis-server", "--appendonly", "yes"]
-       volumes:
-         - redis-data:/data
-       healthcheck:
-         test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
-         interval: 5s
-         timeout: 3s
-         retries: 10
-     # Keep the existing service definitions here.
-
-   volumes:
-     redis-data:
+   ```bash
+   docker compose up -d --build
    ```
 
-   The starter Flask apps already connect to `redis:6379` on the Compose network. This lab uses the default Redis connection and does not require a Redis password or a `.env` file. Redis writes its append-only files to the volume mounted at `/data`.
-
-   - Screenshot as `task2_redis_persistence_config.png` — show the Redis service, its `/data` mount, and the top-level named volume.
-
-2. Store hashes for user passwords. Add `from werkzeug.security import generate_password_hash` to `signup/app.py` and replace the signup route:
-
-   ```python
-   @app.route("/signup", methods=["POST"])
-   def signup():
-       user = request.form.get("username", "")
-       password = request.form.get("password", "")
-       if not user.strip() or not password:
-           return "Username and password are required", 400
-       password_hash = generate_password_hash(password)
-       if not r.set(f"user:{user}", password_hash, nx=True):
-           return "User already exists", 409
-       return "Signup successful", 201
+   ```bash
+   docker compose ps
    ```
 
-   Add `from werkzeug.security import check_password_hash` to `login/app.py` and replace the login route:
+   - Screenshot as `task2_five_running_containers.png` — show the five starter containers running and the published browser port for `main`.
 
-   ```python
-   @app.route("/login", methods=["POST"])
-   def login():
-       user = request.form.get("username", "")
-       password = request.form.get("password", "")
-       password_hash = r.get(f"user:{user}")
-       if password_hash and check_password_hash(password_hash, password):
-           return "Login successful", 200
-       return "Invalid credentials", 401
-   ```
-
-   Add `from markupsafe import escape` to `home/app.py` and replace its route to look up the same `user:` key:
-
-   ```python
-   @app.route("/home")
-   def home():
-       user = request.args.get("user", "")
-       if not user or not r.exists(f"user:{user}"):
-           return "User not found", 404
-       return f"<h1>Welcome, {escape(user)}!</h1>"
-   ```
-
-   - Screenshot as `task2_password_hashing.png` — show the signup hash and login hash check side by side. Use practice credentials for the browser tests.
+2. Open `http://<ubuntu-server-ip>:5000` (or the port you selected) and confirm the welcome page loads. The starter is ready for the new services in Task 3.
 
 **Screenshots Required:**
 
-- `task2_redis_persistence_config.png`
-- `task2_password_hashing.png`
+- `task2_five_running_containers.png`
 
 ---
 
@@ -278,89 +222,9 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
 ## Task 4: Connect the Services and Start the Stack
 
-1. In `main/app.py`, add the page map and route below after the Redis client. The route sends a request to the matching Flask service by name.
-
-   ```python
-   PAGES = {
-       "about": "About Us",
-       "contact": "Contact Us",
-       "privacy": "Privacy Policy",
-       "settings": "Settings",
-       "credits": "Credits",
-   }
-
-   PAGE_LINKS = "<nav>" + " | ".join(
-       f'<a href="/{page}">{title}</a>' for page, title in PAGES.items()
-   ) + "</nav>"
-
-
-   @app.get("/<page>")
-   def extra_page(page):
-       if page not in PAGES:
-           return "Page not found", 404
-       try:
-           response = requests.get(f"http://{page}:5000/", timeout=5)
-       except requests.RequestException:
-           return "Page service is not ready", 502
-       return response.text + '<p><a href="/">Back to Home</a></p>', response.status_code
-   ```
-
-   In the existing `index()` function, append `PAGE_LINKS` to the welcome HTML:
-
-   ```python
-       return '''
-           <h2>Welcome</h2>
-           <a href="/login">Login</a> | <a href="/signup">Sign Up</a>
-       ''' + PAGE_LINKS
-   ```
-
-   Replace `profile()` with this version so the same navigation is available after sign-in:
-
-   ```python
-   @app.route('/profile')
-   def profile():
-       user = get_logged_in_user()
-       if not user:
-           return redirect('/')
-       res = requests.get('http://home:5000/home', params={'user': user}, timeout=5)
-       return f'{res.text}<br><br><a href="/signout">Sign Out</a>{PAGE_LINKS}'
-   ```
-
-   - Screenshot as `task4_gateway_routes.png` — show the new page map and the request to the named Flask service.
-
-2. Update `compose.yaml` to include all ten services. Each Flask service builds from its own folder. The services use the default Compose network, and only `main` publishes a host port.
+1. In `compose.yaml`, add the five page services under the existing `services:` key. Each one builds from its own folder.
 
    ```yaml
-   services:
-     redis:
-       image: redis:alpine
-       command: ["redis-server", "--appendonly", "yes"]
-       volumes:
-         - redis-data:/data
-       healthcheck:
-         test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
-         interval: 5s
-         timeout: 3s
-         retries: 10
-
-     login:
-       build: ./login
-       depends_on:
-         redis:
-           condition: service_healthy
-
-     signup:
-       build: ./signup
-       depends_on:
-         redis:
-           condition: service_healthy
-
-     home:
-       build: ./home
-       depends_on:
-         redis:
-           condition: service_healthy
-
      about:
        build: ./about
 
@@ -375,38 +239,16 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
      credits:
        build: ./credits
-
-     main:
-       build: ./main
-       ports:
-         - "${APP_PORT:-5000}:5000"
-       depends_on:
-         redis:
-           condition: service_healthy
-         login:
-           condition: service_started
-         signup:
-           condition: service_started
-         home:
-           condition: service_started
-         about:
-           condition: service_started
-         contact:
-           condition: service_started
-         privacy:
-           condition: service_started
-         settings:
-           condition: service_started
-         credits:
-           condition: service_started
-
-   volumes:
-     redis-data:
    ```
 
-   The main browser port defaults to `5000`. If it is busy, run `export APP_PORT=5005` in your Ubuntu shell before starting the stack. Use that same shell for the next commands.
+   In the existing `main` service, add the following setting at the same indentation level as `build:` and `ports:`. This enables the page links and routes that are already in the starter:
 
-   Validate the configuration and list the services:
+   ```yaml
+   environment:
+     ENABLE_EXTRA_PAGES: "true"
+   ```
+
+2. Validate your configuration and list the ten services:
 
    ```bash
    docker compose config --quiet && echo "Compose configuration is valid"
@@ -444,7 +286,6 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
 **Screenshots Required:**
 
-- `task4_gateway_routes.png`
 - `task4_compose_config.png`
 - `task4_ten_running_containers.png`
 - `task4_redis_volume.png`
@@ -511,15 +352,7 @@ Use `http://<ubuntu-server-ip>:5000` in your browser. Replace the IP with your a
    - How to sign up, sign in, open the new pages, and verify the Redis volume.
    - How to stop the containers while keeping the data.
 
-2. Add a `.gitignore` in the starter clone. Then review and commit the completed application files to build the ZIP.
-
-   ```text
-   .env
-   .env.*
-   __pycache__/
-   *.py[cod]
-   *.pem
-   ```
+2. Review and commit the completed application files in the starter clone. Use the starter’s `.gitignore` to keep local files out of the ZIP.
 
    ```bash
    git add -- .gitignore README.md compose.yaml home login signup main about contact privacy settings credits
@@ -560,7 +393,7 @@ Use `http://<ubuntu-server-ip>:5000` in your browser. Replace the IP with your a
 - [ ] Redis uses the `redis-data` volume at `/data`, and I can log in again with the same account after recreating the containers.
 - [ ] All five new pages load through the browser entry point.
 - [ ] `Docker-multi-container.zip` includes the complete app, Compose configuration, nine Dockerfiles, and the application README.
-- [ ] All 20 PNGs are in `Assignments/Assignment01/screenshots/`, and `Assignment01_Solution.pdf` contains the evidence in task order.
+- [ ] All 18 PNGs are in `Assignments/Assignment01/screenshots/`, and `Assignment01_Solution.pdf` contains the evidence in task order.
 - [ ] I kept passwords, private files, and Redis data out of the submission.
 
 ## Submission
