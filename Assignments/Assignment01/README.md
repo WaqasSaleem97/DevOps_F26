@@ -18,9 +18,7 @@ DevOps/
         └── screenshots/
             ├── task1_clone_starter.png
             ├── task1_starter_services.png
-            ├── task2_env_template.png
             ├── task2_redis_persistence_config.png
-            ├── task2_redis_client_settings.png
             ├── task2_password_hashing.png
             ├── task3_flask_page_and_dockerfile.png
             ├── task3_page_service_files.png
@@ -73,19 +71,17 @@ DevOps/
 2. For terminal evidence, show your prompt, the required commands, and their relevant output. For browser evidence, show the page and address bar with your Ubuntu terminal visible beside the browser.
 3. Capture the evidence at the step that asks for it. Keep the relevant output together if a step groups commands for one screenshot.
 4. Save the original, readable PNGs inside `Assignments/Assignment01/screenshots/` and use the exact filenames below.
-5. Keep your Redis password, private `.env`, tokens, personal passwords, and SSH keys out of screenshots and Git. Use a disposable account in the app.
+5. Keep tokens, personal passwords, and SSH keys out of screenshots and Git. Use a disposable account in the app.
 6. Capture your own work. Commit and push the complete assignment folder to your `DevOps` repository.
 
 ### Required Screenshot Filenames
 
-Assignment 01 requires these 22 guided-task screenshots:
+Assignment 01 requires these 20 guided-task screenshots:
 
 ```text
 task1_clone_starter.png
 task1_starter_services.png
-task2_env_template.png
 task2_redis_persistence_config.png
-task2_redis_client_settings.png
 task2_password_hashing.png
 task3_flask_page_and_dockerfile.png
 task3_page_service_files.png
@@ -156,45 +152,13 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
 ## Task 2: Make Redis Persistent and Protect Credentials
 
-1. Add `.env.example` and `.gitignore` to the project root:
-
-   **`.env.example`**
-
-   ```dotenv
-   APP_PORT=5000
-   REDIS_PASSWORD=
-   ```
-
-   **`.gitignore`**
-
-   ```text
-   .env
-   .env.*
-   !.env.example
-   __pycache__/
-   *.py[cod]
-   *.pem
-   ```
-
-   If this project does not already have a `.env`, create it:
-
-   ```bash
-   install -m 600 .env.example .env
-   ```
-
-   Open `.env` and set `REDIS_PASSWORD` to a random password for your lab instance. You can generate one privately with `openssl rand -hex 24`. Change `APP_PORT` if host port 5000 is already in use.
-
-   - Screenshot as `task2_env_template.png` — show `.env.example` and `.gitignore`. Keep your actual `.env` and password out of view.
-
-2. Replace the starter Redis service in `compose.yaml` with this configuration. Keep the other services for now and add the named volume at the end of the file. Start the stack in Task 4 after the clients are updated.
+1. Replace the starter Redis service in `compose.yaml` with the configuration below. Remove the original `6379:6379` mapping, keep the other services for now, and add the named volume at the end of the file. Start the stack in Task 4.
 
    ```yaml
    services:
      redis:
        image: redis:alpine
-       command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
-       environment:
-         REDISCLI_AUTH: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+       command: ["redis-server", "--appendonly", "yes"]
        volumes:
          - redis-data:/data
        healthcheck:
@@ -208,24 +172,11 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
      redis-data:
    ```
 
-   The volume mounts at `/data`, where Redis writes its append-only files. The other containers connect to `redis:6379` on the Compose network.
+   The starter Flask apps already connect to `redis:6379` on the Compose network. This lab uses the default Redis connection and does not require a Redis password or a `.env` file. Redis writes its append-only files to the volume mounted at `/data`.
 
    - Screenshot as `task2_redis_persistence_config.png` — show the Redis service, its `/data` mount, and the top-level named volume.
 
-3. In `home/app.py`, `login/app.py`, `signup/app.py`, and `main/app.py`, add `import os` and replace the original `r = redis.Redis(...)` line with this client:
-
-   ```python
-   r = redis.Redis(
-       host=os.getenv("REDIS_HOST", "redis"),
-       port=int(os.getenv("REDIS_PORT", "6379")),
-       password=os.environ["REDIS_PASSWORD"],
-       decode_responses=True,
-   )
-   ```
-
-   - Screenshot as `task2_redis_client_settings.png` — show the updated Redis client in one Python file. It should read the password from the environment.
-
-4. Store hashes for user passwords. Add `from werkzeug.security import generate_password_hash` to `signup/app.py` and replace the signup route:
+2. Store hashes for user passwords. Add `from werkzeug.security import generate_password_hash` to `signup/app.py` and replace the signup route:
 
    ```python
    @app.route("/signup", methods=["POST"])
@@ -268,9 +219,7 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
 **Screenshots Required:**
 
-- `task2_env_template.png`
 - `task2_redis_persistence_config.png`
-- `task2_redis_client_settings.png`
 - `task2_password_hashing.png`
 
 ---
@@ -379,20 +328,13 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
    - Screenshot as `task4_gateway_routes.png` — show the new page map and the request to the named Flask service.
 
-2. Update `compose.yaml` to include all ten services. Each Flask service builds from its own folder. The `*redis-client` entries share the Redis connection settings, and only `main` publishes a host port.
+2. Update `compose.yaml` to include all ten services. Each Flask service builds from its own folder. The services use the default Compose network, and only `main` publishes a host port.
 
    ```yaml
-   x-redis-client: &redis-client
-     REDIS_HOST: redis
-     REDIS_PORT: "6379"
-     REDIS_PASSWORD: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
-
    services:
      redis:
        image: redis:alpine
-       command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
-       environment:
-         REDISCLI_AUTH: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+       command: ["redis-server", "--appendonly", "yes"]
        volumes:
          - redis-data:/data
        healthcheck:
@@ -403,21 +345,18 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
      login:
        build: ./login
-       environment: *redis-client
        depends_on:
          redis:
            condition: service_healthy
 
      signup:
        build: ./signup
-       environment: *redis-client
        depends_on:
          redis:
            condition: service_healthy
 
      home:
        build: ./home
-       environment: *redis-client
        depends_on:
          redis:
            condition: service_healthy
@@ -439,7 +378,6 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
 
      main:
        build: ./main
-       environment: *redis-client
        ports:
          - "${APP_PORT:-5000}:5000"
        depends_on:
@@ -466,6 +404,8 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
      redis-data:
    ```
 
+   The main browser port defaults to `5000`. If it is busy, run `export APP_PORT=5005` in your Ubuntu shell before starting the stack. Use that same shell for the next commands.
+
    Validate the configuration and list the services:
 
    ```bash
@@ -476,7 +416,7 @@ Work in the separate starter clone from Task 1. Copy your screenshots and final 
    docker compose config --services
    ```
 
-   - Screenshot as `task4_compose_config.png` — show successful validation and all ten service names. Use the commands shown so the Redis password stays out of the output.
+   - Screenshot as `task4_compose_config.png` — show successful validation and all ten service names.
 
 3. Build and start the project:
 
@@ -566,15 +506,23 @@ Use `http://<ubuntu-server-ip>:5000` in your browser. Replace the IP with your a
 ## Task 6: Document and Package the Completed Code
 
 1. In the cloned project, write an application `README.md`. Include:
-   - The requirements and how to set up `.env` from `.env.example`.
+   - The requirements and the default browser port, plus how to override `APP_PORT` if needed.
    - How to build and start the stack, which port to open, and what each of the ten services does.
    - How to sign up, sign in, open the new pages, and verify the Redis volume.
    - How to stop the containers while keeping the data.
 
-2. Review and commit the completed application files **in the starter clone**. These commits are used to build the ZIP. Keep the actual `.env`, any private keys, and generated data out of the commit.
+2. Add a `.gitignore` in the starter clone. Then review and commit the completed application files to build the ZIP.
+
+   ```text
+   .env
+   .env.*
+   __pycache__/
+   *.py[cod]
+   *.pem
+   ```
 
    ```bash
-   git add -- .env.example .gitignore README.md compose.yaml home login signup main about contact privacy settings credits
+   git add -- .gitignore README.md compose.yaml home login signup main about contact privacy settings credits
    ```
 
    ```bash
@@ -612,7 +560,7 @@ Use `http://<ubuntu-server-ip>:5000` in your browser. Replace the IP with your a
 - [ ] Redis uses the `redis-data` volume at `/data`, and I can log in again with the same account after recreating the containers.
 - [ ] All five new pages load through the browser entry point.
 - [ ] `Docker-multi-container.zip` includes the complete app, Compose configuration, nine Dockerfiles, and the application README.
-- [ ] All 22 PNGs are in `Assignments/Assignment01/screenshots/`, and `Assignment01_Solution.pdf` contains the evidence in task order.
+- [ ] All 20 PNGs are in `Assignments/Assignment01/screenshots/`, and `Assignment01_Solution.pdf` contains the evidence in task order.
 - [ ] I kept passwords, private files, and Redis data out of the submission.
 
 ## Submission
