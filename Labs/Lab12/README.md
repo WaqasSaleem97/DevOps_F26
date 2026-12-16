@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab12`  
 **Screenshot directory:** `Labs/Lab12/screenshots`
 
-Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions and trigger a second job automatically.
+Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, and check out a Git repository.
 
 ```text
 DevOps/
@@ -25,7 +25,11 @@ DevOps/
             ├── task3_maven_console.png
             ├── task3_npm_console.png
             ├── task3_downstream_trigger.png
-            └── task3_nodejs_console.png
+            ├── task3_nodejs_console.png
+            ├── task4_pull_repo_git_config.png
+            ├── task4_pull_repo_console.png
+            ├── task4_pull_repo_build_files.png
+            └── task4_pull_repo_workspace.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -38,6 +42,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Locate system, security, and plugin settings and identify the available job types.
 - Configure Maven and a Node.js installation in Jenkins, and verify Node.js and npm installed inside the container.
 - Run Maven and shell steps in Freestyle jobs, then verify that one successful job triggers another.
+- Check out a repository in a Freestyle job and locate its build records and project files.
 
 ## Prerequisites
 
@@ -50,7 +55,8 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - [Task 1: Install Jenkins and Complete Initial Setup](#task-1-install-jenkins-and-complete-initial-setup)
 - [Task 2: Configure Maven and Node.js in Jenkins](#task-2-configure-maven-and-nodejs-in-jenkins)
 - [Task 3: Create and Chain Freestyle Jobs](#task-3-create-and-chain-freestyle-jobs)
-- [Task 4: Continue](#task-4-continue)
+- [Task 4: Check Out a Git Repository in Jenkins](#task-4-check-out-a-git-repository-in-jenkins)
+- [Task 5: Continue](#task-5-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -79,7 +85,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 11 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 15 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
@@ -93,6 +99,10 @@ task3_maven_console.png
 task3_npm_console.png
 task3_downstream_trigger.png
 task3_nodejs_console.png
+task4_pull_repo_git_config.png
+task4_pull_repo_console.png
+task4_pull_repo_build_files.png
+task4_pull_repo_workspace.png
 ```
 
 ## Getting Started
@@ -419,15 +429,101 @@ Use the Jenkins instance from Tasks 1 and 2. The shell steps below use the Node.
 
 ---
 
-## Task 4: Continue
+## Task 4: Check Out a Git Repository in Jenkins
 
-Task 4 will be added later.
+### Configure and Run `Pull-Repo`
+
+1. From the Jenkins dashboard, select **New Item**, enter `Pull-Repo`, choose **Freestyle project**, and select **OK**.
+
+   ![New Item page with Pull-Repo and Freestyle project selected](assets/32-jenkins-new-pull-repo-job.webp)
+
+2. Under **Source Code Management**, select **Git** and enter this **Repository URL**:
+
+   ```text
+   https://github.com/WaqasSaleem47/java-maven-app.git
+   ```
+
+   Leave **Credentials** set to **- none -** for this public repository.
+
+   ![Git source code settings with the java-maven-app repository URL](assets/33-jenkins-pull-repo-git-settings.webp)
+
+3. **Only if you use your own private repository:** Enter its HTTPS clone URL instead. Under **Credentials**, select **Add → Jenkins** and fill in the form:
+
+   | Field | Value |
+   | --- | --- |
+   | Kind | **Username with password** |
+   | Scope | **Global**, as shown |
+   | Username | Your GitHub username |
+   | Password | A [GitHub personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) with read access to that repository's contents |
+   | ID | `Java-Maven-Repo-credentials` |
+   | Description | `Java-Maven-Repo-credentials` |
+
+   ![Example Jenkins username and password credential form with the password masked](assets/34-jenkins-pull-repo-credentials.webp)
+
+   Select **Add**, then choose the saved entry from **Credentials**. Keep the token out of screenshots and your submission.
+
+4. Under **Branches to build**, confirm that **Branch Specifier** is `*/main`, as shown. `main` is the sample repository's default branch. If Jenkins shows a different value, enter `*/main`. If you chose your own repository, use its default branch instead. Leave **Build Steps** empty, then select **Save**.
+
+   ![Jenkins Branch Specifier set to */main](assets/35-jenkins-pull-repo-main-branch.webp)
+
+   - Screenshot as `task4_pull_repo_git_config.png` — show the repository URL and Branch Specifier. Keep the credential form closed.
+
+5. On the `Pull-Repo` page, select **Build Now**. Open **Console Output** for the build. Look for the clone or fetch messages, the checkout of the selected branch, and `Finished: SUCCESS`.
+
+   - Screenshot as `task4_pull_repo_console.png` — show the Git fetch or clone, the branch checkout, and the successful build result.
+
+### Inspect the Job Files and Workspace
+
+1. From your Ubuntu terminal, open a shell inside the running Jenkins container:
+
+   ```bash
+   docker exec -it jenkins bash
+   ```
+
+2. Inside the container, list the Jenkins home, the `Pull-Repo` job directory, and its first build's files:
+
+   ```bash
+   ls /var/jenkins_home
+   ls /var/jenkins_home/jobs/
+   ls /var/jenkins_home/jobs/Pull-Repo/
+   ls /var/jenkins_home/jobs/Pull-Repo/builds/
+   ls /var/jenkins_home/jobs/Pull-Repo/builds/1/
+   ```
+
+   The `jobs/Pull-Repo/` directory holds the job configuration and its `builds/` directory holds the build records. If your completed build number differs, use that number in the last path.
+
+   - Screenshot as `task4_pull_repo_build_files.png` — show the `Pull-Repo` job folder, the build number under `builds/`, and the contents of that numbered directory.
+
+3. Still inside the container, list the workspace directories and view the files Jenkins checked out:
+
+   ```bash
+   ls /var/jenkins_home/workspace/
+   ls /var/jenkins_home/workspace/Pull-Repo/
+   ls /var/jenkins_home/workspace/Pull-Repo@tmp
+   ```
+
+   Look for `pom.xml` in `Pull-Repo/` when using the sample repository. `Pull-Repo@tmp`, when present, holds temporary files used by Jenkins. The checked-out project files are in `Pull-Repo/`.
+
+   - Screenshot as `task4_pull_repo_workspace.png` — show the `Pull-Repo` workspace and its checked-out files. The `@tmp` folder is optional.
+
+**Screenshot Required:**
+
+- `task4_pull_repo_git_config.png`
+- `task4_pull_repo_console.png`
+- `task4_pull_repo_build_files.png`
+- `task4_pull_repo_workspace.png`
+
+---
+
+## Task 5: Continue
+
+Task 5 will be added later.
 
 ---
 
 ## Summary
 
-You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build.
+You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace.
 
 ## Final Submission Checklist
 
@@ -437,7 +533,8 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] I found the management settings and all four required item types.
 - [ ] I saved the Maven and Node.js tool configurations, installed the NodeJS plugin, and checked Node.js and npm inside the container.
 - [ ] I verified the Maven and npm versions in `1st-Job` and confirmed that the automatically triggered `2nd-Job` printed its Node.js version.
-- [ ] All 11 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] `Pull-Repo` checked out the configured branch, and I located its build files and repository workspace inside the Jenkins container.
+- [ ] All 15 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
@@ -457,6 +554,9 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 - [Jenkins: Trigger downstream jobs with BuildTrigger](https://javadoc.jenkins.io/hudson/tasks/BuildTrigger.html)
 - [Node.js: Command-line options](https://nodejs.org/api/cli.html)
 - [Jenkins: Manage plugins](https://www.jenkins.io/doc/book/managing/plugins/)
+- [Jenkins: Git plugin](https://plugins.jenkins.io/git/)
+- [Jenkins: Default job and build record locations](https://www.jenkins.io/doc/book/managing/system-properties/)
+- [GitHub: Manage personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
 - [Jenkins: NodeJS plugin](https://plugins.jenkins.io/nodejs/)
 - [NodeSource: Node.js distributions](https://deb.nodesource.com/)
 - [Docker CLI: Inspect a volume](https://docs.docker.com/reference/cli/docker/volume/inspect/)
