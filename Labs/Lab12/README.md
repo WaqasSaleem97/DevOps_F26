@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab12`  
 **Screenshot directory:** `Labs/Lab12/screenshots`
 
-Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then explore the dashboard, management settings, and available item types.
+Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then explore the dashboard, configure Maven and Node.js in Jenkins, and install Node.js in the running container.
 
 ```text
 DevOps/
@@ -17,7 +17,11 @@ DevOps/
         └── screenshots/
             ├── task1_jenkins_running.png
             ├── task1_jenkins_volume.png
-            └── task1_jenkins_dashboard.png
+            ├── task1_jenkins_dashboard.png
+            ├── task2_jenkins_maven.png
+            ├── task2_jenkins_nodejs_plugin.png
+            ├── task2_jenkins_nodejs_tool.png
+            └── task2_nodejs_versions.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -28,17 +32,19 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Trace `/var/jenkins_home` inside the container to the `jenkins_home` volume on Ubuntu.
 - Unlock Jenkins, install the suggested plugins, and create an administrator account.
 - Locate system, security, and plugin settings and identify the available job types.
+- Configure Maven and a Node.js installation in Jenkins, and verify Node.js and npm installed inside the container.
 
 ## Prerequisites
 
 - Your assigned Ubuntu server with [Docker installed](../Lab07/README.md#task-1-install-docker-and-docker-compose), and a browser that can reach the server.
 - Free host ports `8000` and `50000`, and a fresh Jenkins setup for the first-run wizard. If the server already has an initialized Jenkins installation or volume, use a fresh lab environment.
-- Network access to pull `jenkins/jenkins:lts` and download plugins. Use the assigned lab network for the setup wizard.
+- Network access to pull `jenkins/jenkins:lts`, download plugins, and reach the NodeSource package repository. Use the assigned lab network for the setup wizard.
 
 ## Task List
 
 - [Task 1: Install Jenkins and Complete Initial Setup](#task-1-install-jenkins-and-complete-initial-setup)
-- [Task 2: Continue](#task-2-continue)
+- [Task 2: Configure Maven and Node.js in Jenkins](#task-2-configure-maven-and-nodejs-in-jenkins)
+- [Task 3: Continue](#task-3-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -67,12 +73,16 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 3 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 7 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
 task1_jenkins_volume.png
 task1_jenkins_dashboard.png
+task2_jenkins_maven.png
+task2_jenkins_nodejs_plugin.png
+task2_jenkins_nodejs_tool.png
+task2_nodejs_versions.png
 ```
 
 ## Getting Started
@@ -201,15 +211,100 @@ If your checkout is stored somewhere else, use its actual path. Run the Docker c
 
 ---
 
-## Task 2: Continue
+## Task 2: Configure Maven and Node.js in Jenkins
 
-Task 2 will be added later.
+### Jenkins Plugin and UI
+
+1. Open **Manage Jenkins → Tools** (called **Global Tool Configuration** in the example).
+
+   ![Jenkins Global Tool Configuration page](assets/08-jenkins-global-tool-configuration.webp)
+
+   In the **Maven** section, select **Add Maven**. Enter `maven-3` as the name, keep **Install automatically** selected, and choose an available Maven `3.9.x` version under **Install from Apache**. Select **Save**.
+
+   ![Adding a named Maven installation and selecting a version](assets/09-jenkins-add-maven.webp)
+
+   - Screenshot as `task2_jenkins_maven.png` — reopen **Tools** and show the saved Maven installation name and version.
+
+2. Open **Manage Jenkins → Plugins** (called **Manage Plugins** in the example).
+
+   ![Manage Jenkins page with the Manage Plugins option](assets/10-jenkins-manage-plugins.webp)
+
+   Open **Available plugins**, search for **NodeJS**, select the **NodeJS** plugin, and choose **Install**. Wait for installation to finish. If the plugin is already installed, find it under **Installed plugins**.
+
+   ![Plugin Manager showing the NodeJS plugin in the search results](assets/11-jenkins-find-nodejs-plugin.webp)
+
+   - Screenshot as `task2_jenkins_nodejs_plugin.png` — show the **NodeJS** plugin under **Installed plugins**.
+
+3. Return to **Manage Jenkins → Tools**. Under **NodeJS installations**, select **Add NodeJS**. Enter `my-nodejs` as the name, keep **Install automatically** selected, choose an available Node.js `26.x` release under **Install from nodejs.org**, and select **Save**.
+
+   ![Adding a named NodeJS installation and selecting a version](assets/12-jenkins-add-nodejs.webp)
+
+   - Screenshot as `task2_jenkins_nodejs_tool.png` — reopen **Tools** and show the saved NodeJS installation name and version.
+
+Jenkins installs a configured tool when a job first uses it.
+
+### Install Directly on the Server
+
+1. From your assigned Ubuntu server, open a root shell inside the running Jenkins container:
+
+   ```bash
+   docker exec -u 0 -it jenkins bash
+   ```
+
+2. Run the remaining commands inside that container. Update the package index and install `curl`:
+
+   ```bash
+   apt update && apt install -y curl
+   ```
+
+   Download the NodeSource setup script for Node.js 26:
+
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_26.x \
+     -o nodesource_setup.sh
+   ```
+
+   Run the script to add the NodeSource package repository:
+
+   ```bash
+   bash nodesource_setup.sh
+   ```
+
+   Install Node.js:
+
+   ```bash
+   apt install -y nodejs
+   ```
+
+3. Check both versions inside the container:
+
+   ```bash
+   node --version
+   npm --version
+   ```
+
+   - Screenshot as `task2_nodejs_versions.png` — show both commands and their version output in one terminal screenshot. `node --version` should report `v26.x.x`.
+
+   Type `exit` to return to your Ubuntu shell. This installation is available inside the running Jenkins container. If you recreate that container from the original Jenkins image, repeat the command-line installation.
+
+**Screenshot Required:**
+
+- `task2_jenkins_maven.png`
+- `task2_jenkins_nodejs_plugin.png`
+- `task2_jenkins_nodejs_tool.png`
+- `task2_nodejs_versions.png`
+
+---
+
+## Task 3: Continue
+
+Task 3 will be added later.
 
 ---
 
 ## Summary
 
-You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types.
+You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container.
 
 ## Final Submission Checklist
 
@@ -217,7 +312,8 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] I found the same initial password through the container and the `jenkins_home` volume.
 - [ ] The suggested plugins are installed, and I can open the dashboard with my administrator account.
 - [ ] I found the management settings and all four required item types.
-- [ ] All 3 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] I saved the Maven and Node.js tool configurations, installed the NodeJS plugin, and checked Node.js and npm inside the container.
+- [ ] All 7 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
@@ -233,5 +329,9 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 
 - [Jenkins: Install Jenkins with Docker and complete the setup wizard](https://www.jenkins.io/doc/book/installing/docker/)
 - [Jenkins: Manage Jenkins](https://www.jenkins.io/doc/book/managing/)
+- [Jenkins: Manage tools](https://www.jenkins.io/doc/book/managing/tools/)
+- [Jenkins: Manage plugins](https://www.jenkins.io/doc/book/managing/plugins/)
+- [Jenkins: NodeJS plugin](https://plugins.jenkins.io/nodejs/)
+- [NodeSource: Node.js distributions](https://deb.nodesource.com/)
 - [Docker CLI: Inspect a volume](https://docs.docker.com/reference/cli/docker/volume/inspect/)
 - [Docker: Publish a container port](https://docs.docker.com/engine/network/port-publishing/)
