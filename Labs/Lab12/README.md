@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab12`  
 **Screenshot directory:** `Labs/Lab12/screenshots`
 
-Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then explore the dashboard, configure Maven and Node.js in Jenkins, and install Node.js in the running container.
+Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions and trigger a second job automatically.
 
 ```text
 DevOps/
@@ -21,7 +21,11 @@ DevOps/
             ├── task2_jenkins_maven.png
             ├── task2_jenkins_nodejs_plugin.png
             ├── task2_jenkins_nodejs_tool.png
-            └── task2_nodejs_versions.png
+            ├── task2_nodejs_versions.png
+            ├── task3_maven_console.png
+            ├── task3_npm_console.png
+            ├── task3_downstream_trigger.png
+            └── task3_nodejs_console.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -33,6 +37,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Unlock Jenkins, install the suggested plugins, and create an administrator account.
 - Locate system, security, and plugin settings and identify the available job types.
 - Configure Maven and a Node.js installation in Jenkins, and verify Node.js and npm installed inside the container.
+- Run Maven and shell steps in Freestyle jobs, then verify that one successful job triggers another.
 
 ## Prerequisites
 
@@ -44,7 +49,8 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 
 - [Task 1: Install Jenkins and Complete Initial Setup](#task-1-install-jenkins-and-complete-initial-setup)
 - [Task 2: Configure Maven and Node.js in Jenkins](#task-2-configure-maven-and-nodejs-in-jenkins)
-- [Task 3: Continue](#task-3-continue)
+- [Task 3: Create and Chain Freestyle Jobs](#task-3-create-and-chain-freestyle-jobs)
+- [Task 4: Continue](#task-4-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -73,7 +79,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 7 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 11 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
@@ -83,6 +89,10 @@ task2_jenkins_maven.png
 task2_jenkins_nodejs_plugin.png
 task2_jenkins_nodejs_tool.png
 task2_nodejs_versions.png
+task3_maven_console.png
+task3_npm_console.png
+task3_downstream_trigger.png
+task3_nodejs_console.png
 ```
 
 ## Getting Started
@@ -296,15 +306,128 @@ Jenkins installs a configured tool when a job first uses it.
 
 ---
 
-## Task 3: Continue
+## Task 3: Create and Chain Freestyle Jobs
 
-Task 3 will be added later.
+Use the Jenkins instance from Tasks 1 and 2. The shell steps below use the Node.js and npm installation inside the Jenkins container. The build numbers, versions, and installation paths in your console may differ from the examples.
+
+### Create and Run `1st-Job`
+
+1. From the Jenkins dashboard, select **New Item**, enter `1st-Job`, choose **Freestyle project**, and select **OK**.
+
+   ![Creating the 1st-Job Freestyle project](assets/13-jenkins-new-first-job.webp)
+
+2. In **Build Steps**, select **Add build step → Invoke top-level Maven targets**.
+
+   ![Add build step menu with Invoke top-level Maven targets](assets/14-jenkins-add-maven-build-step.webp)
+
+   In **Maven Version**, select `maven-3`, the installation you named in Task 2. The example uses `maven-3.9.9`. In **Goals**, enter `--version`, then select **Save**.
+
+   ![Maven installation selected and --version entered in Goals](assets/15-jenkins-maven-version-goal.webp)
+
+3. On the `1st-Job` page, select **Build Now**.
+
+   ![1st-Job page with the Build Now action](assets/16-jenkins-build-first-job-maven.webp)
+
+   Under **Builds**, open the menu beside the latest build and select **Console Output**.
+
+   ![Console Output in the Maven build menu](assets/17-jenkins-open-maven-console.webp)
+
+   Find the `Apache Maven` version, the `Maven home` path, and `Finished: SUCCESS`.
+
+   ![Maven version, Maven home, and a successful build in the console](assets/18-jenkins-maven-console-output.webp)
+
+   - Screenshot as `task3_maven_console.png` — show the Maven version, `Maven home` path, and successful build in the console.
+
+4. Return to `1st-Job` and select **Configure**.
+
+   ![Configure action on the 1st-Job page](assets/19-jenkins-configure-first-job.webp)
+
+   Keep the Maven step. Under **Build Steps**, select **Add build step → Execute shell**.
+
+   ![Execute shell selected below the Maven build step](assets/20-jenkins-add-execute-shell-step.webp)
+
+   Enter the following in **Command**, then select **Save**:
+
+   ```bash
+   npm --version
+   ```
+
+   ![npm --version in the Execute shell command field](assets/21-jenkins-npm-version-command.webp)
+
+5. Select **Build Now** again.
+
+   ![Build Now action for rerunning 1st-Job](assets/22-jenkins-build-first-job-npm.webp)
+
+   Open **Console Output** for the new build.
+
+   ![Console Output in the latest build menu](assets/23-jenkins-open-npm-console.webp)
+
+   Check that the build prints the Maven information first, then the npm version, and finishes successfully.
+
+   ![Successful console output showing the Maven and npm versions](assets/24-jenkins-npm-console-output.webp)
+
+   - Screenshot as `task3_npm_console.png` — show the `npm --version` command, its output, and `Finished: SUCCESS` in the latest build log.
+
+### Create and Trigger `2nd-Job`
+
+1. From the dashboard, select **New Item**, enter `2nd-Job`, choose **Freestyle project**, and select **OK**.
+
+   ![Creating the 2nd-Job Freestyle project](assets/25-jenkins-new-second-job.webp)
+
+2. Under **Build Steps**, select **Add build step → Execute shell**. Enter this command in **Command**:
+
+   ```bash
+   nodejs --version
+   ```
+
+   ![nodejs --version in the Execute shell command field](assets/26-jenkins-nodejs-version-command.webp)
+
+   Select **Save**. Leave `2nd-Job` unbuilt so that its first run is triggered by `1st-Job`.
+
+3. Open `1st-Job` and select **Configure**. In **Post-build Actions**, select **Add post-build action → Build other projects**.
+
+   ![Build other projects in the post-build action menu](assets/27-jenkins-add-build-other-projects.webp)
+
+   In **Projects to build**, select `2nd-Job`. Choose **Trigger only if build is stable** and select **Save**.
+
+   ![2nd-Job selected with Trigger only if build is stable](assets/28-jenkins-set-downstream-trigger.webp)
+
+   - Screenshot as `task3_downstream_trigger.png` — show the `2nd-Job` selection and the **Trigger only if build is stable** setting.
+
+4. Return to the dashboard, open the menu beside `1st-Job`, and choose **Build Now**.
+
+   ![Build Now in the 1st-Job dashboard menu](assets/29-jenkins-build-first-job-dashboard.webp)
+
+   Wait for `1st-Job` to succeed. Jenkins then queues and runs `2nd-Job` automatically. Check the dashboard for the results of both jobs.
+
+   ![Successful builds for 1st-Job and 2nd-Job in the dashboard](assets/30-jenkins-both-jobs-successful.webp)
+
+5. Open the latest build of `2nd-Job` and select **Console Output**. Find `Started by upstream project "1st-Job"`, the Node.js version, and `Finished: SUCCESS`.
+
+   ![2nd-Job console showing the upstream project, Node.js version, and success](assets/31-jenkins-nodejs-downstream-console.webp)
+
+   If the console says `nodejs: not found`, change the shell command in `2nd-Job` to `node --version`, the command you verified in Task 2. Save it, then run **Build Now** on `1st-Job` again.
+
+   - Screenshot as `task3_nodejs_console.png` — show the upstream `1st-Job` message, the Node.js version, and the successful result in the same console.
+
+**Screenshot Required:**
+
+- `task3_maven_console.png`
+- `task3_npm_console.png`
+- `task3_downstream_trigger.png`
+- `task3_nodejs_console.png`
+
+---
+
+## Task 4: Continue
+
+Task 4 will be added later.
 
 ---
 
 ## Summary
 
-You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container.
+You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build.
 
 ## Final Submission Checklist
 
@@ -313,7 +436,8 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] The suggested plugins are installed, and I can open the dashboard with my administrator account.
 - [ ] I found the management settings and all four required item types.
 - [ ] I saved the Maven and Node.js tool configurations, installed the NodeJS plugin, and checked Node.js and npm inside the container.
-- [ ] All 7 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] I verified the Maven and npm versions in `1st-Job` and confirmed that the automatically triggered `2nd-Job` printed its Node.js version.
+- [ ] All 11 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
@@ -330,6 +454,8 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 - [Jenkins: Install Jenkins with Docker and complete the setup wizard](https://www.jenkins.io/doc/book/installing/docker/)
 - [Jenkins: Manage Jenkins](https://www.jenkins.io/doc/book/managing/)
 - [Jenkins: Manage tools](https://www.jenkins.io/doc/book/managing/tools/)
+- [Jenkins: Trigger downstream jobs with BuildTrigger](https://javadoc.jenkins.io/hudson/tasks/BuildTrigger.html)
+- [Node.js: Command-line options](https://nodejs.org/api/cli.html)
 - [Jenkins: Manage plugins](https://www.jenkins.io/doc/book/managing/plugins/)
 - [Jenkins: NodeJS plugin](https://plugins.jenkins.io/nodejs/)
 - [NodeSource: Node.js distributions](https://deb.nodesource.com/)
