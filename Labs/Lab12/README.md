@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab12`  
 **Screenshot directory:** `Labs/Lab12/screenshots`
 
-Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, check out a Git repository, and build a Java application with Maven.
+Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, check out a Git repository, build a Java application with Maven, and publish its Docker image.
 
 ```text
 DevOps/
@@ -33,7 +33,11 @@ DevOps/
             ├── task5_freestyle_script_console.png
             ├── task5_maven_test_console.png
             ├── task5_maven_package_console.png
-            └── task5_maven_jar.png
+            ├── task5_maven_jar.png
+            ├── task6_redis_image.png
+            ├── task6_docker_build_console.png
+            ├── task6_java_maven_image.png
+            └── task6_dockerhub_tag.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -48,6 +52,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Run Maven and shell steps in Freestyle jobs, then verify that one successful job triggers another.
 - Check out a repository in a Freestyle job and locate its build records and project files.
 - Run a repository script, run Maven tests, and locate the packaged JAR in the Jenkins workspace.
+- Build a Docker image from a Jenkins job and push it to Docker Hub with bound credentials.
 
 ## Prerequisites
 
@@ -62,7 +67,8 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - [Task 3: Create and Chain Freestyle Jobs](#task-3-create-and-chain-freestyle-jobs)
 - [Task 4: Check Out a Git Repository in Jenkins](#task-4-check-out-a-git-repository-in-jenkins)
 - [Task 5: Run a Script and Build with Maven](#task-5-run-a-script-and-build-with-maven)
-- [Task 6: Continue](#task-6-continue)
+- [Task 6: Build and Push a Docker Image from Jenkins](#task-6-build-and-push-a-docker-image-from-jenkins)
+- [Task 7: Continue](#task-7-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -91,7 +97,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 19 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 23 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
@@ -113,6 +119,10 @@ task5_freestyle_script_console.png
 task5_maven_test_console.png
 task5_maven_package_console.png
 task5_maven_jar.png
+task6_redis_image.png
+task6_docker_build_console.png
+task6_java_maven_image.png
+task6_dockerhub_tag.png
 ```
 
 ## Getting Started
@@ -614,19 +624,177 @@ Use the `Pull-Repo` Freestyle job from Task 4, the Maven installation from Task 
 
 ---
 
-## Task 6: Continue
+## Task 6: Build and Push a Docker Image from Jenkins
 
-Task 6 will be added later.
+### Connect Jenkins to the Host Docker Engine
+
+Use your assigned Ubuntu lab server with Docker Engine running and host port `8080` available. The Docker socket lets Jenkins jobs control the host Docker daemon, so use this setup with trusted jobs on your lab server.
+
+1. On the Ubuntu host, stop and remove the existing Jenkins container. The `jenkins_home` volume keeps the jobs, settings, and workspaces.
+
+   ```bash
+   docker stop jenkins
+   docker rm jenkins
+   ```
+
+2. Start Jenkins with the host's Docker socket and Docker CLI mounted:
+
+   ```bash
+   docker run -d --name jenkins \
+     -p 8080:8080 -p 50000:50000 \
+     -v jenkins_home:/var/jenkins_home \
+     -v /var/run/docker.sock:/var/run/docker.sock \
+     -v "$(command -v docker):/usr/bin/docker:ro" \
+     --restart unless-stopped \
+     jenkins/jenkins:lts
+   ```
+
+3. Open a shell in Jenkins and try to pull the Redis image:
+
+   ```bash
+   docker exec -it jenkins bash
+   ```
+
+   ```bash
+   docker pull redis
+   ```
+
+   The pull normally reports `permission denied` because the Jenkins user does not have access to the socket's group. Exit back to the Ubuntu shell:
+
+   ```bash
+   exit
+   ```
+
+4. On Ubuntu, stop and remove the container again:
+
+   ```bash
+   docker stop jenkins
+   docker rm jenkins
+   ```
+
+   Start it with `--group-add` set to the host Docker socket's numeric group ID. The socket keeps its existing permissions.
+
+   ```bash
+   docker run -d --name jenkins \
+     -p 8080:8080 -p 50000:50000 \
+     -v jenkins_home:/var/jenkins_home \
+     -v /var/run/docker.sock:/var/run/docker.sock \
+     -v "$(command -v docker):/usr/bin/docker:ro" \
+     --group-add "$(stat -c '%g' /var/run/docker.sock)" \
+     --restart unless-stopped \
+     jenkins/jenkins:lts
+   ```
+
+   From now on, open Jenkins at `http://<server-ip>:8080` and sign in with your existing account.
+
+5. Use `docker exec -it jenkins bash` again. Inside Jenkins, pull Redis and list the downloaded image:
+
+   ```bash
+   docker pull redis
+   docker image ls redis:latest
+   ```
+
+   `docker image ls` lists images; `docker ps` lists running containers.
+
+   - Screenshot as `task6_redis_image.png` — show the successful Redis pull and the `redis:latest` image in the listing.
+
+### Build the Image in `Pull-Repo`
+
+1. In Jenkins, open **Pull-Repo → Configure**. Keep the Maven `test` and `package` steps. Remove the shell step from Task 5 that ran `freestyle-build.sh`; the Node.js installation in the removed container is no longer available.
+
+2. Below the Maven `package` step, select **Add build step → Execute shell**. The repository's [Dockerfile](https://github.com/WaqasSaleem47/java-maven-app/blob/jenkins-jobs/Dockerfile) copies the JAR from `target/`, so keep packaging before the Docker build. Enter this command and select **Save**:
+
+   ```bash
+   docker build -t java-maven-app:1.0 .
+   ```
+
+   ![Execute shell with the Docker build command for java-maven-app:1.0](assets/46-jenkins-java-maven-docker-build.webp)
+
+3. Select **Build Now**.
+
+   ![Build Now on the Pull-Repo job page](assets/47-jenkins-pull-repo-build-now.webp)
+
+   Open **Console Output** for the latest build. Scroll to the end and confirm Docker tagged the image as `java-maven-app:1.0` and Jenkins finished successfully.
+
+   ![Pull-Repo console showing Docker reading the Dockerfile and base image](assets/48-jenkins-docker-build-console.webp)
+
+   - Screenshot as `task6_docker_build_console.png` — show the tagged image and `Finished: SUCCESS` in the build log.
+
+4. Inside the Jenkins container shell, list the built image:
+
+   ```bash
+   docker image ls java-maven-app:1.0
+   ```
+
+   - Screenshot as `task6_java_maven_image.png` — show the `java-maven-app` repository and `1.0` tag.
+
+### Create the Docker Hub Repository
+
+1. Sign in to [Docker Hub](https://hub.docker.com/) and open **My Hub → Repositories**. Select **Create repository**.
+
+   ![Docker Hub in the Docker product menu](assets/49-docker-hub-menu.webp)
+
+   ![Create a Repository option in Docker Hub](assets/50-docker-hub-create-repository.webp)
+
+2. Choose your own Docker Hub username as the namespace, name the repository `java-maven-app`, select **Public** as shown, and choose **Create**.
+
+   ![Docker Hub repository creation form with java-maven-app entered](assets/51-docker-hub-java-maven-repository-form.webp)
+
+   ![New java-maven-app repository in the example Docker Hub namespace](assets/52-docker-hub-java-maven-repository.webp)
+
+### Bind Docker Hub Credentials and Push the Image
+
+1. In **Pull-Repo → Configure → Environment** (called **Build Environment** in the example), check **Use secret text(s) or file(s)**. Under **Bindings**, select **Add → Username and password (separated)**.
+
+   ![Jenkins Credentials Binding menu with Username and password separated selected](assets/53-jenkins-docker-hub-credential-binding-menu.webp)
+
+2. Set **Username Variable** to `USERNAME` and **Password Variable** to `PASSWORD`. Under **Specific credentials**, select your Docker Hub credential. If it is missing, use **Add → Jenkins** and create a **Username with password** credential with your Docker Hub username and a [Docker Hub access token](https://docs.docker.com/security/access-tokens/personal-access-tokens/) with **Read & Write** permissions. Use the token in the **Password** field. Keep the token out of screenshots and the shell command.
+
+   ![USERNAME and PASSWORD variable fields with the Docker Hub credential selected](assets/54-jenkins-docker-hub-credential-variables.webp)
+
+3. Replace the Docker **Execute shell** command with the following script. `$USERNAME` and `$PASSWORD` come from the credential binding. The temporary Docker configuration is removed when the build step ends.
+
+   ```bash
+   set +x
+   DOCKER_CONFIG="$(mktemp -d)"
+   export DOCKER_CONFIG
+   trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+
+   docker build -t "${USERNAME}/java-maven-app:1.0" .
+   echo "$PASSWORD" | docker login -u "$USERNAME" --password-stdin
+   docker push "${USERNAME}/java-maven-app:1.0"
+   ```
+
+   ![Example Execute shell step for building, logging in, and pushing to Docker Hub](assets/55-jenkins-docker-hub-push-shell.webp)
+
+4. Select **Save**, then **Build Now**. Once the push succeeds, open `java-maven-app` in your Docker Hub namespace and select **Tags**. Confirm that tag `1.0` appears.
+
+   ![Docker Hub Tags view showing the 1.0 image tag](assets/56-docker-hub-java-maven-tag.webp)
+
+   - Screenshot as `task6_dockerhub_tag.png` — show your Docker Hub `java-maven-app` repository and its `1.0` tag.
+
+**Screenshot Required:**
+
+- `task6_redis_image.png`
+- `task6_docker_build_console.png`
+- `task6_java_maven_image.png`
+- `task6_dockerhub_tag.png`
+
+---
+
+## Task 7: Continue
+
+Task 7 will be added later.
 
 ---
 
 ## Summary
 
-You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace. Then you ran a script from the `jenkins-jobs` branch, tested the Java application, and found the JAR Maven packaged.
+You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace. Then you ran a script from the `jenkins-jobs` branch, tested the Java application, and found the JAR Maven packaged. Finally, you gave Jenkins access to the host Docker engine, built an image from the JAR, and pushed tag `1.0` to Docker Hub.
 
 ## Final Submission Checklist
 
-- [ ] Jenkins runs on my assigned Ubuntu server and opens on port `8000`.
+- [ ] Jenkins opened on port `8000` in Task 1 and opens on port `8080` after Task 6.
 - [ ] I found the same initial password through the container and the `jenkins_home` volume.
 - [ ] The suggested plugins are installed, and I can open the dashboard with my administrator account.
 - [ ] I found the management settings and all four required item types.
@@ -634,7 +802,8 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] I verified the Maven and npm versions in `1st-Job` and confirmed that the automatically triggered `2nd-Job` printed its Node.js version.
 - [ ] `Pull-Repo` checked out the configured branch, and I located its build files and repository workspace inside the Jenkins container.
 - [ ] The `jenkins-jobs` script printed the npm version, the Maven tests passed, and I found the packaged JAR in `Pull-Repo/target/`.
-- [ ] All 19 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] Jenkins pulled Redis, built `java-maven-app:1.0`, and pushed tag `1.0` to my Docker Hub repository.
+- [ ] All 23 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
@@ -662,3 +831,7 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 - [NodeSource: Node.js distributions](https://deb.nodesource.com/)
 - [Docker CLI: Inspect a volume](https://docs.docker.com/reference/cli/docker/volume/inspect/)
 - [Docker: Publish a container port](https://docs.docker.com/engine/network/port-publishing/)
+- [Docker: Add supplementary groups to a container](https://docs.docker.com/engine/containers/run/#additional-groups)
+- [Jenkins: Credentials Binding plugin](https://plugins.jenkins.io/credentials-binding/)
+- [Docker Hub: Create a repository](https://docs.docker.com/docker-hub/repos/create/)
+- [Docker: Sign in with `--password-stdin`](https://docs.docker.com/reference/cli/docker/login/#provide-a-password-using-stdin---password-stdin)
