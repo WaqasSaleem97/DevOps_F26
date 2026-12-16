@@ -628,7 +628,7 @@ Use the `Pull-Repo` Freestyle job from Task 4, the Maven installation from Task 
 
 ### Connect Jenkins to the Host Docker Engine
 
-Use your assigned Ubuntu lab server with Docker Engine running and host port `8080` available. The Docker socket lets Jenkins jobs control the host Docker daemon, so use this setup with trusted jobs on your lab server.
+Use your assigned, isolated Ubuntu lab server with Docker Engine running and host port `8080` available. The mounted socket gives Jenkins jobs control of the host's Docker daemon.
 
 1. On the Ubuntu host, stop and remove the existing Jenkins container. The `jenkins_home` volume keeps the jobs, settings, and workspaces.
 
@@ -637,7 +637,13 @@ Use your assigned Ubuntu lab server with Docker Engine running and host port `80
    docker rm jenkins
    ```
 
-2. Start Jenkins with the host's Docker socket and Docker CLI mounted:
+2. Find the Docker CLI on Ubuntu:
+
+   ```bash
+   which docker
+   ```
+
+   Start Jenkins with the Docker socket and the Docker CLI mounted:
 
    ```bash
    docker run -d --name jenkins \
@@ -649,52 +655,54 @@ Use your assigned Ubuntu lab server with Docker Engine running and host port `80
      jenkins/jenkins:lts
    ```
 
-3. Open a shell in Jenkins and try to pull the Redis image:
+   Open Jenkins at `http://<server-ip>:8080` and sign in with your existing account.
+
+3. Open a shell as the normal Jenkins user:
 
    ```bash
    docker exec -it jenkins bash
    ```
 
+   Try pulling Redis:
+
    ```bash
    docker pull redis
    ```
 
-   The pull normally reports `permission denied` because the Jenkins user does not have access to the socket's group. Exit back to the Ubuntu shell:
+   The pull normally reports `permission denied`. Exit back to the Ubuntu shell:
 
    ```bash
    exit
    ```
 
-4. On Ubuntu, stop and remove the container again:
+4. Open a shell as root inside the same Jenkins container:
 
    ```bash
-   docker stop jenkins
-   docker rm jenkins
+   docker exec -u 0 -it jenkins bash
    ```
 
-   Start it with `--group-add` set to the host Docker socket's numeric group ID. The socket keeps its existing permissions.
+   For this isolated lab only, temporarily change the socket permissions and exit. The socket is shared with the host, so this gives all local users Docker access until the original permissions are restored.
 
    ```bash
-   docker run -d --name jenkins \
-     -p 8080:8080 -p 50000:50000 \
-     -v jenkins_home:/var/jenkins_home \
-     -v /var/run/docker.sock:/var/run/docker.sock \
-     -v "$(command -v docker):/usr/bin/docker:ro" \
-     --group-add "$(stat -c '%g' /var/run/docker.sock)" \
-     --restart unless-stopped \
-     jenkins/jenkins:lts
+   chmod 666 /var/run/docker.sock
+   exit
    ```
 
-   From now on, open Jenkins at `http://<server-ip>:8080` and sign in with your existing account.
+5. Open a normal Jenkins shell again:
 
-5. Use `docker exec -it jenkins bash` again. Inside Jenkins, pull Redis and list the downloaded image:
+   ```bash
+   docker exec -it jenkins bash
+   ```
+
+   Pull Redis again, check the running containers, and verify the Redis image:
 
    ```bash
    docker pull redis
+   docker ps
    docker image ls redis:latest
    ```
 
-   `docker image ls` lists images; `docker ps` lists running containers.
+   `docker ps` shows running containers. The pull downloads an image, so Redis appears in the image listing.
 
    - Screenshot as `task6_redis_image.png` — show the successful Redis pull and the `redis:latest` image in the listing.
 
@@ -720,9 +728,10 @@ Use your assigned Ubuntu lab server with Docker Engine running and host port `80
 
    - Screenshot as `task6_docker_build_console.png` — show the tagged image and `Finished: SUCCESS` in the build log.
 
-4. Inside the Jenkins container shell, list the built image:
+4. Inside the Jenkins container shell, check the running containers and list the built image:
 
    ```bash
+   docker ps
    docker image ls java-maven-app:1.0
    ```
 
@@ -831,7 +840,7 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 - [NodeSource: Node.js distributions](https://deb.nodesource.com/)
 - [Docker CLI: Inspect a volume](https://docs.docker.com/reference/cli/docker/volume/inspect/)
 - [Docker: Publish a container port](https://docs.docker.com/engine/network/port-publishing/)
-- [Docker: Add supplementary groups to a container](https://docs.docker.com/engine/containers/run/#additional-groups)
+- [Docker: Docker daemon access and security](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
 - [Jenkins: Credentials Binding plugin](https://plugins.jenkins.io/credentials-binding/)
 - [Docker Hub: Create a repository](https://docs.docker.com/docker-hub/repos/create/)
 - [Docker: Sign in with `--password-stdin`](https://docs.docker.com/reference/cli/docker/login/#provide-a-password-using-stdin---password-stdin)
