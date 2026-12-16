@@ -601,7 +601,7 @@ Use the `Pull-Repo` Freestyle job from Task 4, the Maven installation from Task 
    ls /var/jenkins_home/workspace/Pull-Repo/target
    ```
 
-   Look for `java-maven-app-1.1.0-SNAPSHOT.jar`, which matches the [current branch's `pom.xml`](https://github.com/WaqasSaleem47/java-maven-app/blob/jenkins-jobs/pom.xml). The [demo revision's `pom.xml`](https://github.com/WaqasSaleem47/java-maven-app/blob/d1c4f8d935fbedafb53f2c19de86127ec899580e/pom.xml) used version `1.1.7`, which produced `java-maven-app-1.1.7.jar`. Match the filename to the JAR path Maven reports for your build.
+   You should see `java-maven-app-1.1.0-SNAPSHOT.jar` in the output.
 
    - Screenshot as `task5_maven_jar.png` — show both directory listings and the JAR created by your Maven build.
 
