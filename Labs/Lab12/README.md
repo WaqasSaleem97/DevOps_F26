@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab12`  
 **Screenshot directory:** `Labs/Lab12/screenshots`
 
-Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, and check out a Git repository.
+Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, check out a Git repository, and build a Java application with Maven.
 
 ```text
 DevOps/
@@ -29,7 +29,11 @@ DevOps/
             ├── task4_pull_repo_git_config.png
             ├── task4_pull_repo_console.png
             ├── task4_pull_repo_build_files.png
-            └── task4_pull_repo_workspace.png
+            ├── task4_pull_repo_workspace.png
+            ├── task5_freestyle_script_console.png
+            ├── task5_maven_test_console.png
+            ├── task5_maven_package_console.png
+            └── task5_maven_jar.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -43,6 +47,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Configure Maven and a Node.js installation in Jenkins, and verify Node.js and npm installed inside the container.
 - Run Maven and shell steps in Freestyle jobs, then verify that one successful job triggers another.
 - Check out a repository in a Freestyle job and locate its build records and project files.
+- Run a repository script, run Maven tests, and locate the packaged JAR in the Jenkins workspace.
 
 ## Prerequisites
 
@@ -56,7 +61,8 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - [Task 2: Configure Maven and Node.js in Jenkins](#task-2-configure-maven-and-nodejs-in-jenkins)
 - [Task 3: Create and Chain Freestyle Jobs](#task-3-create-and-chain-freestyle-jobs)
 - [Task 4: Check Out a Git Repository in Jenkins](#task-4-check-out-a-git-repository-in-jenkins)
-- [Task 5: Continue](#task-5-continue)
+- [Task 5: Run a Script and Build with Maven](#task-5-run-a-script-and-build-with-maven)
+- [Task 6: Continue](#task-6-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -85,7 +91,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 15 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 19 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
@@ -103,6 +109,10 @@ task4_pull_repo_git_config.png
 task4_pull_repo_console.png
 task4_pull_repo_build_files.png
 task4_pull_repo_workspace.png
+task5_freestyle_script_console.png
+task5_maven_test_console.png
+task5_maven_package_console.png
+task5_maven_jar.png
 ```
 
 ## Getting Started
@@ -515,15 +525,104 @@ Use the Jenkins instance from Tasks 1 and 2. The shell steps below use the Node.
 
 ---
 
-## Task 5: Continue
+## Task 5: Run a Script and Build with Maven
 
-Task 5 will be added later.
+Use the `Pull-Repo` Freestyle job from Task 4, the Maven installation from Task 2, and Node.js and npm installed in the Jenkins container.
+
+### Run the Repository Script
+
+1. Open the [`jenkins-jobs` branch](https://github.com/WaqasSaleem47/java-maven-app/tree/jenkins-jobs) of the sample repository. Find and open [`freestyle-build.sh`](https://github.com/WaqasSaleem47/java-maven-app/blob/jenkins-jobs/freestyle-build.sh). The script prints the npm version.
+
+   ![jenkins-jobs branch showing freestyle-build.sh in the repository](assets/36-jenkins-jobs-branch-files.webp)
+
+2. In Jenkins, open **Pull-Repo → Configure → Source Code Management**. Use `https://github.com/WaqasSaleem47/java-maven-app.git` as the **Repository URL**. Leave **Credentials** at **- none -** for this public repository. Under **Branches to build**, set **Branch Specifier** to `*/jenkins-jobs`.
+
+   ![Pull-Repo Git configuration using */jenkins-jobs](assets/37-jenkins-pull-repo-jenkins-jobs-settings.webp)
+
+3. Under **Build Steps**, select **Add build step → Execute shell**. Enter these commands and select **Save**:
+
+   ```bash
+   chmod +x freestyle-build.sh
+   ./freestyle-build.sh
+   ```
+
+   ![Execute shell with chmod and the freestyle build script](assets/38-jenkins-freestyle-build-script.webp)
+
+4. Select **Build Now**. Open **Console Output** for the latest build. Confirm that Jenkins checked out `jenkins-jobs`, ran `freestyle-build.sh`, printed the npm version, and finished successfully.
+
+   ![Pull-Repo console showing the branch checkout, shell commands, and npm version](assets/39-jenkins-freestyle-script-console.webp)
+
+   - Screenshot as `task5_freestyle_script_console.png` — show the branch checkout, script commands, npm version, and `Finished: SUCCESS`.
+
+### Run the Maven Tests
+
+1. Return to `Pull-Repo` and select **Configure**.
+
+   ![Pull-Repo job page with Configure](assets/40-jenkins-configure-pull-repo-maven.webp)
+
+2. Keep the shell step. Under **Build Steps**, choose **Add build step → Invoke top-level Maven targets**.
+
+   ![Add build step menu with Invoke top-level Maven targets](assets/41-jenkins-add-maven-test-step.webp)
+
+   Select the `maven-3` installation from Task 2 in **Maven Version**. The example shows an installation named `maven-3.9.9`. Set **Goals** to `test`, then select **Save**.
+
+   ![Maven build step with test in the Goals field](assets/42-jenkins-maven-test-goal.webp)
+
+3. Select **Build Now** and open the new **Console Output**. Maven runs [`AppTest.java`](https://github.com/WaqasSaleem47/java-maven-app/blob/jenkins-jobs/src/test/java/AppTest.java), which checks that the application status is `OK`. Look for the test result, zero failures and errors, and `BUILD SUCCESS`.
+
+   ![AppTest.java checks that the application status is OK](assets/43-jenkins-maven-app-test-java.webp)
+
+   - Screenshot as `task5_maven_test_console.png` — show the `AppTest` result and the successful Maven test run.
+
+### Package the Application and Find the JAR
+
+1. Open **Configure** again. Add another **Invoke top-level Maven targets** step after the `test` step.
+
+   ![Adding another Invoke top-level Maven targets step](assets/44-jenkins-add-maven-package-step.webp)
+
+   Select the same Maven installation, set **Goals** to `package`, and select **Save**.
+
+   ![Second Maven build step with package in the Goals field](assets/45-jenkins-maven-package-goal.webp)
+
+2. Select **Build Now**. In **Console Output**, find the `package` invocation, the JAR path in `target/`, and `BUILD SUCCESS`. The `package` phase also runs the earlier Maven test phase.
+
+   - Screenshot as `task5_maven_package_console.png` — show Maven packaging the application, the JAR filename, and `BUILD SUCCESS`.
+
+3. On the Ubuntu host, open the Jenkins container shell if it is not already open:
+
+   ```bash
+   docker exec -it jenkins bash
+   ```
+
+   Inside the container, locate the `target` directory and list its contents:
+
+   ```bash
+   ls /var/jenkins_home/workspace/Pull-Repo/
+   ls /var/jenkins_home/workspace/Pull-Repo/target
+   ```
+
+   Look for `java-maven-app-1.1.0-SNAPSHOT.jar`, which matches the [current branch's `pom.xml`](https://github.com/WaqasSaleem47/java-maven-app/blob/jenkins-jobs/pom.xml). The [demo revision's `pom.xml`](https://github.com/WaqasSaleem47/java-maven-app/blob/d1c4f8d935fbedafb53f2c19de86127ec899580e/pom.xml) used version `1.1.7`, which produced `java-maven-app-1.1.7.jar`. Match the filename to the JAR path Maven reports for your build.
+
+   - Screenshot as `task5_maven_jar.png` — show both directory listings and the JAR created by your Maven build.
+
+**Screenshot Required:**
+
+- `task5_freestyle_script_console.png`
+- `task5_maven_test_console.png`
+- `task5_maven_package_console.png`
+- `task5_maven_jar.png`
+
+---
+
+## Task 6: Continue
+
+Task 6 will be added later.
 
 ---
 
 ## Summary
 
-You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace.
+You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace. Then you ran a script from the `jenkins-jobs` branch, tested the Java application, and found the JAR Maven packaged.
 
 ## Final Submission Checklist
 
@@ -534,7 +633,8 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] I saved the Maven and Node.js tool configurations, installed the NodeJS plugin, and checked Node.js and npm inside the container.
 - [ ] I verified the Maven and npm versions in `1st-Job` and confirmed that the automatically triggered `2nd-Job` printed its Node.js version.
 - [ ] `Pull-Repo` checked out the configured branch, and I located its build files and repository workspace inside the Jenkins container.
-- [ ] All 15 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] The `jenkins-jobs` script printed the npm version, the Maven tests passed, and I found the packaged JAR in `Pull-Repo/target/`.
+- [ ] All 19 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
@@ -551,6 +651,7 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 - [Jenkins: Install Jenkins with Docker and complete the setup wizard](https://www.jenkins.io/doc/book/installing/docker/)
 - [Jenkins: Manage Jenkins](https://www.jenkins.io/doc/book/managing/)
 - [Jenkins: Manage tools](https://www.jenkins.io/doc/book/managing/tools/)
+- [Apache Maven: Build lifecycle](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html)
 - [Jenkins: Trigger downstream jobs with BuildTrigger](https://javadoc.jenkins.io/hudson/tasks/BuildTrigger.html)
 - [Node.js: Command-line options](https://nodejs.org/api/cli.html)
 - [Jenkins: Manage plugins](https://www.jenkins.io/doc/book/managing/plugins/)
