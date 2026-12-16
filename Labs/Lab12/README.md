@@ -16,14 +16,8 @@ DevOps/
         ├── assets/                  # Jenkins setup examples
         └── screenshots/
             ├── task1_jenkins_running.png
-            ├── task1_jenkins_unlock.png
             ├── task1_jenkins_volume.png
-            ├── task1_jenkins_suggested_plugins.png
-            ├── task1_jenkins_plugin_installation.png
-            ├── task1_jenkins_first_admin.png
-            ├── task1_jenkins_dashboard.png
-            ├── task1_jenkins_management.png
-            └── task1_jenkins_item_types.png
+            └── task1_jenkins_dashboard.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -67,24 +61,18 @@ Read these rules before starting.
 2. For terminal evidence, show your prompt, the requested commands, and the relevant output. For browser evidence, show the page and its address bar with your Ubuntu terminal visible beside it.
 3. Follow the screenshot instruction directly below each step. Group only the commands requested for that screenshot.
 4. Save readable, unedited PNGs inside `Labs/Lab12/screenshots/` with the exact filenames below.
-5. Keep the initial Jenkins password, the administrator password, and other credentials out of the submission. Capture password forms before entering credentials. View the startup logs and password file contents privately.
+5. Keep the initial Jenkins password, the administrator password, and other credentials out of the submission. View the startup logs and password file contents privately.
 6. Capture your own work. The examples in `assets/` are for guidance.
 7. Commit and push your completed `Labs/Lab12` directory to your `DevOps` repository before the deadline.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 9 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 3 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
-task1_jenkins_unlock.png
 task1_jenkins_volume.png
-task1_jenkins_suggested_plugins.png
-task1_jenkins_plugin_installation.png
-task1_jenkins_first_admin.png
 task1_jenkins_dashboard.png
-task1_jenkins_management.png
-task1_jenkins_item_types.png
 ```
 
 ## Getting Started
@@ -114,10 +102,10 @@ If your checkout is stored somewhere else, use its actual path. Run the Docker c
    Docker maps host port `8000` to Jenkins' web port `8080`. Port `50000` is mapped for inbound agents, and the named volume stores Jenkins home.
 
    ```bash
-   docker ps --filter name=jenkins
+   docker ps | grep jenkins
    ```
 
-   - Screenshot as `task1_jenkins_running.png` — show the launch command, the running `jenkins` container, and both port mappings.
+   - Screenshot as `task1_jenkins_running.png` — show both `docker run` and `docker ps | grep jenkins` in one screenshot, including the output that shows the running container and both port mappings.
 
    Check startup in your terminal:
 
@@ -130,8 +118,6 @@ If your checkout is stored somewhere else, use its actual path. Run the Docker c
 2. Open `http://<server-ip>:8000` in your browser, replacing `<server-ip>` with your assigned Ubuntu server's IP address. The first visit opens **Unlock Jenkins**.
 
    ![Unlock Jenkins page with the administrator password field empty](assets/01-jenkins-unlock.webp)
-
-   - Screenshot as `task1_jenkins_unlock.png` — show the unlock page and address bar before entering the password.
 
 3. Open an interactive shell inside the container:
 
@@ -183,19 +169,13 @@ If your checkout is stored somewhere else, use its actual path. Run the Docker c
 
    ![Customize Jenkins screen with the Install suggested plugins option](assets/02-jenkins-suggested-plugins.webp)
 
-   - Screenshot as `task1_jenkins_suggested_plugins.png` — show the Customize Jenkins page before selecting the suggested plugins.
-
    Select **Install suggested plugins** and wait while Jenkins downloads and installs them automatically.
 
    ![Jenkins showing suggested plugins being installed](assets/03-jenkins-plugin-installation.webp)
 
-   - Screenshot as `task1_jenkins_plugin_installation.png` — show the suggested plugin installation progress or completion.
-
-6. On **Create First Admin User**, capture the form while it is blank.
+6. On **Create First Admin User**, create your Jenkins administrator account.
 
    ![Create First Admin User form before entering account details](assets/04-jenkins-first-admin.webp)
-
-   - Screenshot as `task1_jenkins_first_admin.png` — show the empty first administrator form before entering account details.
 
    Enter your username, password, full name, and email, and select **Save and Continue**. If **Instance Configuration** appears, confirm the Jenkins URL is `http://<server-ip>:8000/` for your lab server. Select **Save and Finish**, then **Start using Jenkins**.
 
@@ -209,25 +189,15 @@ If your checkout is stored somewhere else, use its actual path. Run the Docker c
 
    ![Manage Jenkins overview showing system configuration, security, and plugin options](assets/06-jenkins-management.webp)
 
-   - Screenshot as `task1_jenkins_management.png` — show the Manage Jenkins page and the relevant options.
-
 9. Return to the dashboard and select **New Item**. Locate **Freestyle project**, **Pipeline**, **Multibranch Pipeline**, and **Folder**. Leave the page without creating an item for now.
 
    ![New Item page with Freestyle project, Pipeline, Folder, and Multibranch Pipeline](assets/07-jenkins-new-item-types.webp)
 
-   - Screenshot as `task1_jenkins_item_types.png` — show the New Item page with the four item types visible.
-
 **Screenshot Required:**
 
 - `task1_jenkins_running.png`
-- `task1_jenkins_unlock.png`
 - `task1_jenkins_volume.png`
-- `task1_jenkins_suggested_plugins.png`
-- `task1_jenkins_plugin_installation.png`
-- `task1_jenkins_first_admin.png`
 - `task1_jenkins_dashboard.png`
-- `task1_jenkins_management.png`
-- `task1_jenkins_item_types.png`
 
 ---
 
@@ -247,7 +217,7 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] I found the same initial password through the container and the `jenkins_home` volume.
 - [ ] The suggested plugins are installed, and I can open the dashboard with my administrator account.
 - [ ] I found the management settings and all four required item types.
-- [ ] All 9 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] All 3 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
