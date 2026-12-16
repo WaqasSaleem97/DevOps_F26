@@ -761,17 +761,12 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
 
    ![USERNAME and PASSWORD variable fields with the Docker Hub credential selected](assets/54-jenkins-docker-hub-credential-variables.webp)
 
-3. Replace the Docker **Execute shell** command with the following script. `$USERNAME` and `$PASSWORD` come from the credential binding. The temporary Docker configuration is removed when the build step ends.
+3. Replace the Docker **Execute shell** command with these commands. Substitute your Docker Hub username for `waqassaleem` in both image names. Jenkins provides `$USERNAME` and `$PASSWORD` from the credential binding.
 
    ```bash
-   set +x
-   DOCKER_CONFIG="$(mktemp -d)"
-   export DOCKER_CONFIG
-   trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
-
-   docker build -t "${USERNAME}/java-maven-app:1.0" .
-   echo "$PASSWORD" | docker login -u "$USERNAME" --password-stdin
-   docker push "${USERNAME}/java-maven-app:1.0"
+   docker build -t waqassaleem/java-maven-app:1.0 .
+   echo $PASSWORD | docker login -u $USERNAME --password-stdin
+   docker push waqassaleem/java-maven-app:1.0
    ```
 
    ![Example Execute shell step for building, logging in, and pushing to Docker Hub](assets/55-jenkins-docker-hub-push-shell.webp)
