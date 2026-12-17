@@ -1,4 +1,4 @@
-# Lab 12: Install and Configure Jenkins with Docker
+# Lab 12: Jenkins Freestyle CI — Maven Builds and Docker Image Publishing
 
 **Execution environment:** Your assigned Ubuntu server  
 **Submission repository:** `DevOps`  
