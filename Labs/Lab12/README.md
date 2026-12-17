@@ -694,15 +694,12 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
    docker exec -it jenkins bash
    ```
 
-   Pull Redis again, check the running containers, and verify the Redis image:
+   Pull Redis again and verify the image:
 
    ```bash
    docker pull redis
-   docker ps
-   docker image ls redis:latest
+   docker images | grep redis
    ```
-
-   `docker ps` shows running containers. The pull downloads an image, so Redis appears in the image listing.
 
    - Screenshot as `task6_redis_image.png` — show the successful Redis pull and the `redis:latest` image in the listing.
 
@@ -732,7 +729,7 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
 
    ```bash
    docker ps
-   docker image ls java-maven-app:1.0
+   docker images | grep java-maven-app
    ```
 
    - Screenshot as `task6_java_maven_image.png` — show the `java-maven-app` repository and `1.0` tag.
