@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab12`  
 **Screenshot directory:** `Labs/Lab12/screenshots`
 
-Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, check out a Git repository, build a Java application with Maven, and publish its Docker image.
+Run Jenkins LTS in Docker, locate the initial administrator password from the container and its named volume, and finish the Jenkins setup wizard. Then configure Maven and Node.js, and use Freestyle jobs to check tool versions, trigger a second job automatically, check out a Git repository, build a Java application with Maven, and publish its Docker image to Docker Hub and Nexus.
 
 ```text
 DevOps/
@@ -37,7 +37,9 @@ DevOps/
             ├── task6_redis_image.png
             ├── task6_docker_build_console.png
             ├── task6_java_maven_image.png
-            └── task6_dockerhub_tag.png
+            ├── task6_dockerhub_tag.png
+            ├── task7_nexus_push_console.png
+            └── task7_nexus_image_tag.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -52,7 +54,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Run Maven and shell steps in Freestyle jobs, then verify that one successful job triggers another.
 - Check out a repository in a Freestyle job and locate its build records and project files.
 - Run a repository script, run Maven tests, and locate the packaged JAR in the Jenkins workspace.
-- Build a Docker image from a Jenkins job and push it to Docker Hub with bound credentials.
+- Build a Docker image from a Jenkins job and push it to Docker Hub and Nexus with bound credentials.
 
 ## Prerequisites
 
@@ -68,7 +70,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - [Task 4: Check Out a Git Repository in Jenkins](#task-4-check-out-a-git-repository-in-jenkins)
 - [Task 5: Run a Script and Build with Maven](#task-5-run-a-script-and-build-with-maven)
 - [Task 6: Build and Push a Docker Image from Jenkins](#task-6-build-and-push-a-docker-image-from-jenkins)
-- [Task 7: Continue](#task-7-continue)
+- [Task 7: Push the Docker Image to Nexus Repository](#task-7-push-the-docker-image-to-nexus-repository)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -97,7 +99,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Lab 12 requires these 23 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
+Lab 12 requires these 25 guided-task screenshots. Save them inside `Labs/Lab12/screenshots/` using the exact filenames below:
 
 ```text
 task1_jenkins_running.png
@@ -123,6 +125,8 @@ task6_redis_image.png
 task6_docker_build_console.png
 task6_java_maven_image.png
 task6_dockerhub_tag.png
+task7_nexus_push_console.png
+task7_nexus_image_tag.png
 ```
 
 ## Getting Started
@@ -783,15 +787,95 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
 
 ---
 
-## Task 7: Continue
+## Task 7: Push the Docker Image to Nexus Repository
 
-Task 7 will be added later.
+Use the Nexus instance from Lab 06. Replace `NEXUS_HOST` in the setup and `<NEXUS_URL>` in the Jenkins commands with your assigned Ubuntu server's IP address. Port `8006` is for the Nexus web interface; port `8007` is for Docker commands.
+
+### Start Nexus and Configure Docker
+
+1. If the `nexus` container is already running, reuse it. If it exists but is stopped, run:
+
+   ```bash
+   docker start nexus
+   ```
+
+   If the container was deleted, recreate it on Ubuntu:
+
+   ```bash
+   docker run -d \
+     --name nexus \
+     --restart unless-stopped \
+     -p 8006:8081 \
+     -p 8007:8007 \
+     -v nexus-data:/nexus-data \
+     sonatype/nexus3:latest
+   ```
+
+   Wait for Nexus to open at `http://NEXUS_HOST:8006`. If this is a fresh Nexus instance, finish the [initial setup in Lab 06, Task 1](https://github.com/WaqasSaleem97/DevOps_F26/blob/main/Labs/Lab06/README.md#task-1-run-nexus-repository-and-complete-the-initial-setup).
+
+2. If the `docker-hosted` repository does not exist, follow [Lab 06, Task 6](https://github.com/WaqasSaleem97/DevOps_F26/blob/main/Labs/Lab06/README.md#task-6-create-a-nexus-blob-store-and-docker-hosted-repository) to create it. Check that it is online and its HTTP connector is `8007`. In Nexus settings, open **Realms** and make sure **Docker Bearer Token Realm** is active.
+
+3. On the Ubuntu host, configure Docker to allow HTTP for your lab registry:
+
+   ```bash
+   sudo mkdir -p /etc/docker
+   sudo nano /etc/docker/daemon.json
+   ```
+
+   Add the entry below using your Ubuntu server's IP address. If the file already contains settings, keep them and add the endpoint to the existing `insecure-registries` list, or add that key if it is missing. Use this HTTP registry only on the lab network.
+
+   ```json
+   {
+     "insecure-registries": [
+       "NEXUS_HOST:8007"
+     ]
+   }
+   ```
+
+   Save the file and reload Docker:
+
+   ```bash
+   sudo systemctl reload docker
+   ```
+
+### Bind Nexus Credentials and Push from Jenkins
+
+1. Open **Pull-Repo → Configure → Environment** (**Build Environment**). Keep the Docker Hub binding from Task 6. Under **Use secret text(s) or file(s) → Bindings**, select **Add → Username and password (separated)** again.
+
+2. Set **Username Variable** to `NEXUS_USERNAME` and **Password Variable** to `NEXUS_PASSWORD`. Under **Specific credentials**, select your Nexus credential. If it is missing, choose **Add → Jenkins** and save a **Username with password** credential for your Nexus account with permission to push to `docker-hosted`.
+
+3. In **Execute shell**, add the `java-maven-app:1.0` tag to the existing build so it gives both names to the same image. After the Docker Hub push, add the Nexus tag, login, and push commands as shown below. Replace `<docker-username>` with your Docker Hub username and `<NEXUS_URL>` with the same Ubuntu IP used in `daemon.json`. Enter the IP without `http://` or a port.
+
+   ```bash
+   docker build -t <docker-username>/java-maven-app:1.0 -t java-maven-app:1.0 .
+   echo $PASSWORD | docker login -u $USERNAME --password-stdin
+   docker push <docker-username>/java-maven-app:1.0
+
+   docker tag java-maven-app:1.0 <NEXUS_URL>:8007/java-maven-app:1.0
+   echo $NEXUS_PASSWORD | docker login -u $NEXUS_USERNAME --password-stdin <NEXUS_URL>:8007
+   docker push <NEXUS_URL>:8007/java-maven-app:1.0
+   ```
+
+4. Select **Save** and then **Build Now**. In **Console Output**, check that the push to port `8007` completed and Jenkins shows `Finished: SUCCESS`.
+
+   - Screenshot as `task7_nexus_push_console.png` — show the successful Nexus push for `java-maven-app:1.0` and the final build result.
+
+5. Open `http://NEXUS_HOST:8006`. In **Browse → docker-hosted**, expand **v2 → java-maven-app → tags → 1.0**. The reference shows the `my-app` example; look for `java-maven-app` in your repository.
+
+   ![Nexus docker-hosted Browse view showing an example image with tag 1.0](assets/57-nexus-docker-hosted-tag.webp)
+
+   - Screenshot as `task7_nexus_image_tag.png` — show the `java-maven-app` image and its `1.0` tag in Nexus.
+
+**Screenshot Required:**
+
+- `task7_nexus_push_console.png`
+- `task7_nexus_image_tag.png`
 
 ---
 
 ## Summary
 
-You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace. Then you ran a script from the `jenkins-jobs` branch, tested the Java application, and found the JAR Maven packaged. Finally, you gave Jenkins access to the host Docker engine, built an image from the JAR, and pushed tag `1.0` to Docker Hub.
+You started Jenkins in Docker, verified that its home directory uses a named volume, and completed setup with the suggested plugins and a new administrator. You explored the management pages and available job types, configured Maven and Node.js in Jenkins, and verified Node.js and npm in the container. Then you created Freestyle jobs, checked their console output, and confirmed that `1st-Job` automatically triggered `2nd-Job` after a successful build. You also checked out a Git repository in `Pull-Repo` and inspected its Jenkins build files and workspace. Then you ran a script from the `jenkins-jobs` branch, tested the Java application, and found the JAR Maven packaged. Finally, you gave Jenkins access to the host Docker engine, built an image from the JAR, and pushed tag `1.0` to Docker Hub and Nexus.
 
 ## Final Submission Checklist
 
@@ -804,7 +888,8 @@ You started Jenkins in Docker, verified that its home directory uses a named vol
 - [ ] `Pull-Repo` checked out the configured branch, and I located its build files and repository workspace inside the Jenkins container.
 - [ ] The `jenkins-jobs` script printed the npm version, the Maven tests passed, and I found the packaged JAR in `Pull-Repo/target/`.
 - [ ] Jenkins pulled Redis, built `java-maven-app:1.0`, and pushed tag `1.0` to my Docker Hub repository.
-- [ ] All 23 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
+- [ ] The `Pull-Repo` job pushed `java-maven-app:1.0` to Nexus, and I found the tag in `docker-hosted`.
+- [ ] All 25 screenshots use the exact filenames in `Labs/Lab12/screenshots/`, with no password values in view.
 - [ ] `Lab12_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab12` directory is visible in my `DevOps` repository on GitHub.
 
@@ -836,3 +921,5 @@ Submit the URL of your own `DevOps/Labs/Lab12` directory.
 - [Jenkins: Credentials Binding plugin](https://plugins.jenkins.io/credentials-binding/)
 - [Docker Hub: Create a repository](https://docs.docker.com/docker-hub/repos/create/)
 - [Docker: Sign in with `--password-stdin`](https://docs.docker.com/reference/cli/docker/login/#provide-a-password-using-stdin---password-stdin)
+- [Sonatype: Docker authentication and the Docker Bearer Token Realm](https://help.sonatype.com/en/docker-authentication.html)
+- [Docker: Configure an insecure registry](https://docs.docker.com/reference/cli/dockerd/#insecure-registries)
