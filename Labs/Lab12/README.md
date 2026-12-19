@@ -651,7 +651,7 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
 
    ```bash
    docker run -d --name jenkins \
-     -p 8080:8080 -p 50000:50000 \
+     -p 8000:8080 -p 50000:50000 \
      -v jenkins_home:/var/jenkins_home \
      -v /var/run/docker.sock:/var/run/docker.sock \
      -v "$(which docker):/usr/bin/docker:ro" \
@@ -659,7 +659,7 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
      jenkins/jenkins:lts
    ```
 
-   Open Jenkins at `http://<server-ip>:8080` and sign in with your existing account.
+   Open Jenkins at `http://<server-ip>:8000` and sign in with your existing account.
 
 3. Open a shell as the normal Jenkins user:
 
@@ -732,7 +732,6 @@ Use your assigned, isolated Ubuntu lab server with Docker Engine running and hos
 4. Inside the Jenkins container shell, check the running containers and list the built image:
 
    ```bash
-   docker ps
    docker images | grep java-maven-app
    ```
 
