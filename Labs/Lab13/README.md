@@ -361,7 +361,7 @@ Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In t
 
 ### Use Maven in the Jenkinsfile
 
-2. Open the `Jenkinsfile` on your `jenkins-jobs` branch. Inside `pipeline`, add this `tools` block immediately after `agent any`, above the `environment` block from Task 4:
+2. Open the `Jenkinsfile` on your `jenkins-jobs` branch. Remove the `environment` block you added in Task 4. Inside `pipeline`, add this `tools` block immediately after `agent any`:
 
    ```groovy
    tools {
@@ -371,14 +371,13 @@ Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In t
 
    Jenkins makes the selected installation available on the agent's `PATH`. The name `Maven` must match the name in Jenkins **Tools**.
 
-3. Update the **Build** stage so `mvn package` runs right after the build message. Keep the version `echo` from Task 4:
+3. In **Build**, remove the version `echo` from Task 4 and run `mvn package` right after the build message:
 
    ```groovy
    stage('Build') {
      steps {
        echo "Building the application..."
        sh 'mvn package'
-       echo "version: ${NEW_VERSION}"
      }
    }
    ```
@@ -400,7 +399,7 @@ Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch.
 
 ### Define and Read the Parameters
 
-1. Inside `pipeline`, add the following `parameters` block immediately after `agent any` and before the `tools` block. Keep the Maven tool and version variable from the earlier tasks.
+1. Inside `pipeline`, add the following `parameters` block immediately after `agent any` and before the `tools` block.
 
    ```groovy
    parameters {
