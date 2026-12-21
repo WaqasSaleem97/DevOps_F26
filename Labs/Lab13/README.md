@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab13`  
 **Screenshot directory:** `Labs/Lab13/screenshots`
 
-Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages.
+Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure.
 
 ```text
 DevOps/
@@ -19,7 +19,9 @@ DevOps/
             ├── task1_pipeline_scm_config.png
             ├── task1_missing_jenkinsfile.png
             ├── task1_jenkinsfile_on_github.png
-            └── task1_pipeline_success.png
+            ├── task1_pipeline_success.png
+            ├── task2_post_success.png
+            └── task2_post_failure.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -30,6 +32,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Configure Jenkins to read a pipeline definition from a specific Git branch.
 - Identify the error Jenkins reports when the configured `Jenkinsfile` is missing.
 - Commit a Declarative `Jenkinsfile` to GitHub and verify that its three stages succeed.
+- Compare the `post` actions that run after a successful build and after a failed build.
 
 ## Prerequisites
 
@@ -40,7 +43,8 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 ## Task List
 
 - [Task 1: Create a Jenkins Pipeline from Git](#task-1-create-a-jenkins-pipeline-from-git)
-- [Task 2: Continue](#task-2-continue)
+- [Task 2: Run Post Actions on Success and Failure](#task-2-run-post-actions-on-success-and-failure)
+- [Task 3: Continue](#task-3-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -69,7 +73,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Task 1 requires these five screenshots. Save them in `Labs/Lab13/screenshots/`:
+Tasks 1 and 2 require these seven guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
 
 ```text
 task1_pipeline_script_sandbox.png
@@ -77,6 +81,8 @@ task1_pipeline_scm_config.png
 task1_missing_jenkinsfile.png
 task1_jenkinsfile_on_github.png
 task1_pipeline_success.png
+task2_post_success.png
+task2_post_failure.png
 ```
 
 ## Getting Started
@@ -177,15 +183,63 @@ If your checkout is stored somewhere else, use its actual path.
 
 ---
 
-## Task 2: Continue
+## Task 2: Run Post Actions on Success and Failure
 
-Task 2 will be added later.
+Continue with the `my-pipeline` job and the `Jenkinsfile` on your `jenkins-jobs` branch from Task 1.
+
+1. On GitHub, edit the `Jenkinsfile`. Add the `post` block **after** the closing brace of `stages` and **before** the final closing brace of `pipeline`:
+
+   ```groovy
+   post {
+     always { echo 'Pipeline finished' }
+     success { echo 'Pipeline succeeded' }
+     failure { echo 'Pipeline failed' }
+   }
+   ```
+
+   Select **Commit changes** and commit to `jenkins-jobs`.
+
+2. In Jenkins, open **my-pipeline** and select **Build Now**. Open the new build and select **Post Actions** in **Pipeline Overview**. Verify that `always` and `success` ran. With the code above, they print `Pipeline finished` and `Pipeline succeeded`. If **Pipeline Overview** is unavailable, check **Console Output** for both messages and `Finished: SUCCESS`.
+
+   ![Successful build showing the always and success conditions in Post Actions](assets/07-pipeline-post-success.webp)
+
+   - Screenshot as `task2_post_success.png` — show the successful build and its two post actions or the corresponding console messages.
+
+3. On GitHub, edit the `Jenkinsfile` again. Add the `error` line immediately after the `echo` in the **Test** stage. Keep the `post` block from step 1.
+
+   ```groovy
+   stage('Test') {
+     steps {
+       echo 'testing the application...'
+       error("Forcing failure in test stage") // Triggers failure
+     }
+   }
+   ```
+
+   Select **Commit changes** and commit to `jenkins-jobs`.
+
+4. Select **Build Now** again. In the new build, check that **Test** failed and **Deploy** was skipped. Under **Post Actions**, verify that `always` and `failure` ran. They print `Pipeline finished` and `Pipeline failed`. If **Pipeline Overview** is unavailable, check **Console Output** for `Forcing failure in test stage`, the skipped stage, both messages, and `Finished: FAILURE`.
+
+   ![Failed Test stage, skipped Deploy stage, and the always and failure conditions in Post Actions](assets/08-pipeline-post-failure.webp)
+
+   - Screenshot as `task2_post_failure.png` — show the failed build, skipped **Deploy** stage, and post actions in the graph or console.
+
+**Screenshot Required:**
+
+- `task2_post_success.png`
+- `task2_post_failure.png`
+
+---
+
+## Task 3: Continue
+
+Task 3 will be added later.
 
 ---
 
 ## Summary
 
-You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage.
+You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result.
 
 ## Final Submission Checklist
 
@@ -193,7 +247,9 @@ You created `my-pipeline`, loaded the Hello World sample, and switched the job t
 - [ ] I configured **Pipeline script from SCM** with Git, `*/jenkins-jobs`, and the script path `Jenkinsfile`.
 - [ ] I captured the first build's missing-file error and committed a root `Jenkinsfile` to `jenkins-jobs`.
 - [ ] The next build completed the **Build**, **Test**, and **Deploy** stages successfully.
-- [ ] All five Task 1 screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
+- [ ] I verified that `always` and `success` ran after a successful build.
+- [ ] I forced the **Test** stage to fail, confirmed that **Deploy** was skipped, and verified that `always` and `failure` ran.
+- [ ] All seven Task 1 and Task 2 screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
 - [ ] `Lab13_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab13` directory is visible in my `DevOps` repository on GitHub.
 
@@ -209,6 +265,8 @@ Submit the URL of your own `DevOps/Labs/Lab13` directory.
 
 - [Jenkins: Getting started with Pipeline](https://www.jenkins.io/doc/book/pipeline/getting-started/)
 - [Jenkins: Using a Jenkinsfile](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/)
+- [Jenkins: Declarative Pipeline `post` conditions](https://www.jenkins.io/doc/book/pipeline/syntax/#post)
+- [Jenkins: Pipeline `error` step](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/#error-error-signal)
 - [Jenkins: Groovy Sandbox and script approval](https://www.jenkins.io/doc/book/managing/script-approval/)
 - [Jenkins: Pipeline Graph View](https://plugins.jenkins.io/pipeline-graph-view/)
 - [GitHub: Fork a repository](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo)
