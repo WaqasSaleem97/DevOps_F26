@@ -1,4 +1,4 @@
-# Lab 13: Jenkins Pipeline as Code
+# Lab 13: Jenkins Pipeline as Code — Maven Builds, Parameters, and Groovy Scripts
 
 **Execution environment:** Your assigned Ubuntu server  
 **Submission repository:** `DevOps`  
