@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab13`  
 **Screenshot directory:** `Labs/Lab13/screenshots`
 
-Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure.
+Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Finally, use Jenkins environment variables to control which stages run.
 
 ```text
 DevOps/
@@ -21,7 +21,10 @@ DevOps/
             ├── task1_jenkinsfile_on_github.png
             ├── task1_pipeline_success.png
             ├── task2_post_success.png
-            └── task2_post_failure.png
+            ├── task2_post_failure.png
+            ├── task3_test_branch_condition.png
+            ├── task3_build_even.png
+            └── task3_build_odd.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -33,6 +36,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Identify the error Jenkins reports when the configured `Jenkinsfile` is missing.
 - Commit a Declarative `Jenkinsfile` to GitHub and verify that its three stages succeed.
 - Compare the `post` actions that run after a successful build and after a failed build.
+- Use Jenkins environment variables in a `when` expression to control whether a stage runs.
 
 ## Prerequisites
 
@@ -44,7 +48,8 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 
 - [Task 1: Create a Jenkins Pipeline from Git](#task-1-create-a-jenkins-pipeline-from-git)
 - [Task 2: Run Post Actions on Success and Failure](#task-2-run-post-actions-on-success-and-failure)
-- [Task 3: Continue](#task-3-continue)
+- [Task 3: Run Stages Conditionally](#task-3-run-stages-conditionally)
+- [Task 4: Continue](#task-4-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -73,7 +78,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Tasks 1 and 2 require these seven guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
+Tasks 1 through 3 require these ten guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
 
 ```text
 task1_pipeline_script_sandbox.png
@@ -83,6 +88,9 @@ task1_jenkinsfile_on_github.png
 task1_pipeline_success.png
 task2_post_success.png
 task2_post_failure.png
+task3_test_branch_condition.png
+task3_build_even.png
+task3_build_odd.png
 ```
 
 ## Getting Started
@@ -231,15 +239,75 @@ Continue with the `my-pipeline` job and the `Jenkinsfile` on your `jenkins-jobs`
 
 ---
 
-## Task 3: Continue
+## Task 3: Run Stages Conditionally
 
-Task 3 will be added later.
+Use the same `my-pipeline` job and edit the `Jenkinsfile` on your `jenkins-jobs` branch. A `when` block goes inside a stage before `steps` and lets the stage run when its condition is true.
+
+1. Open `http://YOUR_UBUNTU_IP:8000/env-vars.html`, using your Ubuntu server's IP address. Find `BUILD_NUMBER` in the list of Jenkins environment variables. It gives the current build's number.
+
+2. In GitHub, update the **Test** stage as shown below. Remove the temporary `error(...)` line from Task 2 so **Test** can finish normally whenever it runs. Commit the change to `jenkins-jobs`.
+
+   ```groovy
+   stage('Test') {
+     when {
+       expression {
+         env.BRANCH_NAME == 'dev'
+       }
+     }
+     steps {
+       echo 'testing the application...'
+     }
+   }
+   ```
+
+3. In Jenkins, open **my-pipeline** and select **Build Now**. Open **Pipeline Overview** or **Console Output** and check that **Test** was skipped while **Build** and **Deploy** ran. The condition runs **Test** only when `BRANCH_NAME` is `dev`. Jenkins provides `BRANCH_NAME` by default in [Multibranch Pipeline jobs](https://www.jenkins.io/doc/book/pipeline/multibranch/#additional-environment-variables); it is unset in this lab's regular Pipeline job.
+
+   - Screenshot as `task3_test_branch_condition.png` — show that **Test** was skipped.
+
+4. On GitHub, remove the entire `when` block from **Test**. Add the following condition to **Build**, leaving its `echo` under `steps`. Commit the change to `jenkins-jobs`.
+
+   ```groovy
+   stage('Build') {
+     when {
+       expression {
+         env.BUILD_NUMBER.toInteger() % 2 == 0
+       }
+     }
+     steps {
+       echo 'building the application...'
+     }
+   }
+   ```
+
+5. Select **Build Now** and wait for the build to finish. Open its **Pipeline Overview** or **Console Output** and note the build number. Select **Build Now** again and check the next build's output. One build number will be even and the other odd.
+
+   | Build number | Expected result |
+   | --- | --- |
+   | Even, for example `#6` | **Build** runs and prints `building the application...`. |
+   | Odd, for example `#7` | **Build** is skipped. **Test** and **Deploy** still run. |
+
+   - Screenshot as `task3_build_even.png` — show the even build number and that **Build** ran.
+   - Screenshot as `task3_build_odd.png` — show the odd build number and that **Build** was skipped.
+
+6. Remove the entire `when` block from **Build** and commit the change to `jenkins-jobs`. Leave the **Build**, **Test**, and **Deploy** stages and the `post` block in place.
+
+**Screenshot Required:**
+
+- `task3_test_branch_condition.png`
+- `task3_build_even.png`
+- `task3_build_odd.png`
+
+---
+
+## Task 4: Continue
+
+Task 4 will be added later.
 
 ---
 
 ## Summary
 
-You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result.
+You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs.
 
 ## Final Submission Checklist
 
@@ -249,7 +317,9 @@ You created `my-pipeline`, loaded the Hello World sample, and switched the job t
 - [ ] The next build completed the **Build**, **Test**, and **Deploy** stages successfully.
 - [ ] I verified that `always` and `success` ran after a successful build.
 - [ ] I forced the **Test** stage to fail, confirmed that **Deploy** was skipped, and verified that `always` and `failure` ran.
-- [ ] All seven Task 1 and Task 2 screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
+- [ ] I opened the Jenkins environment variable list and verified that **Test** was skipped with the branch condition.
+- [ ] I verified that **Build** ran on the even build number and was skipped on the odd build number, then removed the condition.
+- [ ] All ten required screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
 - [ ] `Lab13_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab13` directory is visible in my `DevOps` repository on GitHub.
 
@@ -267,6 +337,9 @@ Submit the URL of your own `DevOps/Labs/Lab13` directory.
 - [Jenkins: Using a Jenkinsfile](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/)
 - [Jenkins: Declarative Pipeline `post` conditions](https://www.jenkins.io/doc/book/pipeline/syntax/#post)
 - [Jenkins: Pipeline `error` step](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/#error-error-signal)
+- [Jenkins: Declarative Pipeline `when` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#when)
+- [Jenkins: Pipeline environment variables](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/#using-environment-variables)
+- [Jenkins: Environment variable list page](https://javadoc.jenkins.io/hudson/model/EnvironmentContributor.EnvVarsHtml.html)
 - [Jenkins: Groovy Sandbox and script approval](https://www.jenkins.io/doc/book/managing/script-approval/)
 - [Jenkins: Pipeline Graph View](https://plugins.jenkins.io/pipeline-graph-view/)
 - [GitHub: Fork a repository](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo)
