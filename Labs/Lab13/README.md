@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab13`  
 **Screenshot directory:** `Labs/Lab13/screenshots`
 
-Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Use Jenkins environment variables to control which stages run, then set a version and package the Java app with Maven.
+Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Use Jenkins environment variables to control which stages run, then set a version, package the Java app with Maven, and run the Pipeline with build parameters.
 
 ```text
 DevOps/
@@ -27,7 +27,10 @@ DevOps/
             ├── task3_build_odd.png
             ├── task4_version_console.png
             ├── task5_maven_tool_config.png
-            └── task5_maven_package_console.png
+            ├── task5_maven_package_console.png
+            ├── task6_build_parameters.png
+            ├── task6_tests_enabled_console.png
+            └── task6_tests_skipped_console.png
 ```
 
 The images in `assets/` illustrate the steps. The labels and layout may vary by Jenkins version. Use your own Ubuntu server's IP address and capture your own work.
@@ -42,6 +45,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Use Jenkins environment variables in a `when` expression to control whether a stage runs.
 - Set a version in the Pipeline `environment` block.
 - Select a Jenkins Maven installation and run `mvn package` in the **Build** stage.
+- Use build parameters to control the **Test** stage and print the selected values in **Deploy**.
 
 ## Prerequisites
 
@@ -56,7 +60,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - [Task 3: Run Stages Conditionally](#task-3-run-stages-conditionally)
 - [Task 4: Set a Pipeline Environment Variable](#task-4-set-a-pipeline-environment-variable)
 - [Task 5: Package the Application with Maven](#task-5-package-the-application-with-maven)
-- [Task 6: Continue](#task-6-continue)
+- [Task 6: Run the Pipeline with Build Parameters](#task-6-run-the-pipeline-with-build-parameters)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -85,7 +89,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Tasks 1 through 5 require these thirteen guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
+Tasks 1 through 6 require these sixteen guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
 
 ```text
 task1_pipeline_script_sandbox.png
@@ -101,6 +105,9 @@ task3_build_odd.png
 task4_version_console.png
 task5_maven_tool_config.png
 task5_maven_package_console.png
+task6_build_parameters.png
+task6_tests_enabled_console.png
+task6_tests_skipped_console.png
 ```
 
 ## Getting Started
@@ -387,15 +394,83 @@ Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In t
 
 ---
 
-## Task 6: Continue
+## Task 6: Run the Pipeline with Build Parameters
 
-Task 6 will be added later.
+Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch. Use build parameters to choose values when you run the job.
+
+### Define and Read the Parameters
+
+1. Inside `pipeline`, add the following `parameters` block immediately after `agent any` and before the `tools` block. Keep the Maven tool and version variable from the earlier tasks.
+
+   ```groovy
+   parameters {
+     string(name: 'ENVIRONMENT', defaultValue: '1.1.0', description: 'Version to display on prod (e.g., 1.1.0, 1.2.0, 1.3.0)')
+     choice(name: 'VERSION', choices: ['1.1.0', '1.2.0', '1.3.0'], description: 'Select the deployment Version')
+     booleanParam(name: 'EXEC_TESTS', defaultValue: true, description: 'Do you want to run tests?')
+   }
+   ```
+
+2. Replace the **Test** stage with the version below. The `when` condition reads `params.EXEC_TESTS`, using the same name as the checkbox.
+
+   ```groovy
+   stage('Test') {
+     when {
+       expression {
+         params.EXEC_TESTS
+       }
+     }
+     steps {
+       echo 'testing the application...'
+     }
+   }
+   ```
+
+3. Replace the **Deploy** stage with the following code, then commit the changes to `jenkins-jobs`.
+
+   ```groovy
+   stage('Deploy') {
+     steps {
+       echo "Deploying version ${params.VERSION}"
+       echo "Target: ${params.ENVIRONMENT}"
+     }
+   }
+   ```
+
+### Run the Build with Parameters
+
+4. Return to `my-pipeline`. If the job still shows **Build Now**, run it once so Jenkins reads the new parameter definitions from Git. Once that build finishes, open **Build with Parameters**. The example shows the version dropdown and test checkbox; this lab's form uses `EXEC_TESTS` for the checkbox and also has an `ENVIRONMENT` text field.
+
+   ![Jenkins Build with Parameters form showing the version dropdown and test checkbox](assets/10-build-with-parameters.webp)
+
+   | Parameter | First run |
+   | --- | --- |
+   | **ENVIRONMENT** | Leave the default `1.1.0`. |
+   | **VERSION** | Select `1.2.0`. |
+   | **EXEC_TESTS** | Leave the checkbox checked. |
+
+   - Screenshot as `task6_build_parameters.png` — show the three fields and their selected values before starting the build.
+
+5. Select **Build**, then open **Console Output**. Look for `testing the application...`, `Deploying version 1.2.0`, and `Target: 1.1.0`.
+
+   - Screenshot as `task6_tests_enabled_console.png` — show that **Test** ran and **Deploy** printed the selected values.
+
+6. Open **Build with Parameters** again. Keep the same `ENVIRONMENT` and `VERSION`, clear **EXEC_TESTS**, and select **Build**. Verify that Jenkins skipped the **Test** stage and that **Deploy** still printed the selected values.
+
+   The checkbox controls the **Test** stage. The `mvn package` command in **Build** still runs Maven's test phase.
+
+   - Screenshot as `task6_tests_skipped_console.png` — show that **Test** was skipped and **Deploy** ran.
+
+**Screenshot Required:**
+
+- `task6_build_parameters.png`
+- `task6_tests_enabled_console.png`
+- `task6_tests_skipped_console.png`
 
 ---
 
 ## Summary
 
-You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs. You then set `NEW_VERSION`, selected the `Maven` tool in the `Jenkinsfile`, and packaged the Java application.
+You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs. You then set `NEW_VERSION`, selected the `Maven` tool in the `Jenkinsfile`, and packaged the Java application. Finally, you ran the Pipeline with build parameters to control the **Test** stage and choose the values printed by **Deploy**.
 
 ## Final Submission Checklist
 
@@ -409,7 +484,8 @@ You created `my-pipeline`, loaded the Hello World sample, and switched the job t
 - [ ] I verified that **Build** ran on the even build number and was skipped on the odd build number, then removed the condition.
 - [ ] **Build** printed `version: 1.3.0` from the Pipeline environment.
 - [ ] I configured `Maven` in Jenkins and verified that `mvn package` succeeded in **Build**.
-- [ ] All thirteen required screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
+- [ ] I ran builds with `EXEC_TESTS` checked and unchecked and verified the version and target messages in **Deploy**.
+- [ ] All sixteen required screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
 - [ ] `Lab13_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab13` directory is visible in my `DevOps` repository on GitHub.
 
@@ -432,6 +508,8 @@ Submit the URL of your own `DevOps/Labs/Lab13` directory.
 - [Jenkins: Declarative Pipeline `environment` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#environment)
 - [Jenkins: Manage tools](https://www.jenkins.io/doc/book/managing/tools/)
 - [Jenkins: Declarative Pipeline `tools` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#tools)
+- [Jenkins: Declarative Pipeline `parameters` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#parameters)
+- [Jenkins: Handling Pipeline parameters](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/#handling-parameters)
 - [Maven: Build lifecycle and the `package` phase](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html)
 - [Jenkins: Environment variable list page](https://javadoc.jenkins.io/hudson/model/EnvironmentContributor.EnvVarsHtml.html)
 - [Jenkins: Groovy Sandbox and script approval](https://www.jenkins.io/doc/book/managing/script-approval/)
