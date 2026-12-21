@@ -33,7 +33,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 
 ## Prerequisites
 
-- Your assigned Ubuntu server with Jenkins running from [Lab 12](../Lab12/README.md). Open it at `http://YOUR_UBUNTU_IP:8080` if you completed Lab 12, Task 6.
+- Your assigned Ubuntu server with Jenkins running from [Lab 12, Task 1](../Lab12/README.md#task-1-install-jenkins-and-complete-initial-setup). Open Jenkins at `http://YOUR_UBUNTU_IP:8000`.
 - The Jenkins Pipeline and Git plugins, and an account that can create and configure jobs.
 - A GitHub account and access to the [Java Maven starter repository](https://github.com/WaqasSaleem47/java-maven-app/tree/jenkins-jobs).
 
