@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab13`  
 **Screenshot directory:** `Labs/Lab13/screenshots`
 
-Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Use Jenkins environment variables to control which stages run, then set a version, package the Java app with Maven, and run the Pipeline with build parameters. Finally, load a separate Groovy script to run the stage functions.
+Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Use Jenkins environment variables to control which stages run, then set a version and try two ways to bind a practice credential. Package the Java app with Maven and run the Pipeline with build parameters. Finally, load a separate Groovy script to run the stage functions.
 
 ```text
 DevOps/
@@ -26,6 +26,8 @@ DevOps/
             ├── task3_build_even.png
             ├── task3_build_odd.png
             ├── task4_version_console.png
+            ├── task4_environment_credentials_console.png
+            ├── task4_with_credentials_console.png
             ├── task5_maven_tool_config.png
             ├── task5_maven_package_console.png
             ├── task6_build_parameters.png
@@ -44,7 +46,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Commit a Declarative `Jenkinsfile` to GitHub and verify that its three stages succeed.
 - Compare the `post` actions that run after a successful build and after a failed build.
 - Use Jenkins environment variables in a `when` expression to control whether a stage runs.
-- Set a version in the Pipeline `environment` block.
+- Set a version in the Pipeline `environment` block and compare Pipeline-wide credentials with `withCredentials`.
 - Select a Jenkins Maven installation and run `mvn package` in the **Build** stage.
 - Use build parameters to control the **Test** stage and print the selected values in **Deploy**.
 - Load a Groovy script from the workspace and call its functions from Pipeline stages.
@@ -52,7 +54,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 ## Prerequisites
 
 - Your assigned Ubuntu server with Jenkins running from [Lab 12, Task 1](../Lab12/README.md#task-1-install-jenkins-and-complete-initial-setup). Open Jenkins at `http://YOUR_UBUNTU_IP:8000`.
-- The Jenkins Pipeline and Git plugins, and an account that can create jobs and configure tools.
+- The Jenkins Pipeline, Git, and Credentials Binding plugins, and an account that can create jobs, add a practice credential, and configure tools.
 - A GitHub account and access to the [Java Maven starter repository](https://github.com/WaqasSaleem47/java-maven-app/tree/jenkins-jobs).
 
 ## Task List
@@ -60,7 +62,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - [Task 1: Create a Jenkins Pipeline from Git](#task-1-create-a-jenkins-pipeline-from-git)
 - [Task 2: Run Post Actions on Success and Failure](#task-2-run-post-actions-on-success-and-failure)
 - [Task 3: Run Stages Conditionally](#task-3-run-stages-conditionally)
-- [Task 4: Set a Pipeline Environment Variable](#task-4-set-a-pipeline-environment-variable)
+- [Task 4: Use Environment Variables and Credentials](#task-4-use-environment-variables-and-credentials)
 - [Task 5: Package the Application with Maven](#task-5-package-the-application-with-maven)
 - [Task 6: Run the Pipeline with Build Parameters](#task-6-run-the-pipeline-with-build-parameters)
 - [Task 7: Load a Groovy Script from the Jenkinsfile](#task-7-load-a-groovy-script-from-the-jenkinsfile)
@@ -92,7 +94,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Tasks 1 through 7 require these seventeen guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
+Tasks 1 through 7 require these nineteen guided-task screenshots. Save them in `Labs/Lab13/screenshots/`:
 
 ```text
 task1_pipeline_script_sandbox.png
@@ -106,6 +108,8 @@ task3_test_branch_condition.png
 task3_build_even.png
 task3_build_odd.png
 task4_version_console.png
+task4_environment_credentials_console.png
+task4_with_credentials_console.png
 task5_maven_tool_config.png
 task5_maven_package_console.png
 task6_build_parameters.png
@@ -320,9 +324,11 @@ Use the same `my-pipeline` job and edit the `Jenkinsfile` on your `jenkins-jobs`
 
 ---
 
-## Task 4: Set a Pipeline Environment Variable
+## Task 4: Use Environment Variables and Credentials
 
 Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch. By now, the temporary `when` blocks from Task 3 should be gone.
+
+### Set and Print the Version
 
 1. Edit the `Jenkinsfile` on GitHub. Add this `environment` block inside `pipeline`, after `agent any` and before `stages`:
 
@@ -345,9 +351,59 @@ Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch.
 
    - Screenshot as `task4_version_console.png` — show the build message and version.
 
+### Bind a Practice Credential in the Environment Block
+
+3. In Jenkins, open **Manage Jenkins → Credentials → System → Global credentials (unrestricted) → Add Credentials**. Use a dummy username and password for this masking demonstration.
+
+   | Field | Value |
+   | --- | --- |
+   | Kind | **Username with password** |
+   | Scope | **Global** |
+   | Username | `lab-docker-user` |
+   | Password | A made-up value that cannot sign in to Docker Hub |
+   | ID | `Dockerhub-Credentials` |
+
+   If that ID already belongs to your real Docker Hub credential from Lab 12, create the dummy credential as `Dockerhub-Credentials-Demo` and use that ID in both examples below.
+
+4. In the same `environment` block, keep `NEW_VERSION` and add this line:
+
+   ```groovy
+   Dockerhub_Credentials = credentials('Dockerhub-Credentials')
+   ```
+
+   Jenkins creates `Dockerhub_Credentials_USR` and `Dockerhub_Credentials_PSW` for the username and password. Add these lines to **Build → steps** after the version line:
+
+   ```groovy
+   echo "Docker Hub credentials ${Dockerhub_Credentials_USR}"
+   echo "Docker Hub credentials ${Dockerhub_Credentials_PSW}"
+   ```
+
+   Commit to `jenkins-jobs` and select **Build Now**. In **Console Output**, look for the two credential lines. Jenkins masks the password as `****`. The dummy username is also masked if the credential has **Treat username as secret** enabled.
+
+   - Screenshot as `task4_environment_credentials_console.png` — show both credential lines with the password masked.
+
+### Bind the Credential Only Within the Build Step
+
+5. Edit the `Jenkinsfile` again. Remove the `Dockerhub_Credentials` assignment from `environment` and remove the two credential `echo` lines from **Build**. Keep `NEW_VERSION` and the version `echo`. After that `echo`, add this block inside **Build → steps**:
+
+   ```groovy
+   withCredentials([usernamePassword(credentialsId: 'Dockerhub-Credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+     echo "Docker Hub username: ${DOCKER_USER}"
+     echo "Docker Hub password: ${DOCKER_PASS}"
+   }
+   ```
+
+   The `DOCKER_USER` and `DOCKER_PASS` bindings are available only inside the `withCredentials` block.
+
+6. Commit to `jenkins-jobs` and select **Build Now**. In **Console Output**, check for `version: 1.3.0`, the Docker Hub username line, and `Docker Hub password: ****`.
+
+   - Screenshot as `task4_with_credentials_console.png` — show the username line and masked password from the scoped binding.
+
 **Screenshot Required:**
 
 - `task4_version_console.png`
+- `task4_environment_credentials_console.png`
+- `task4_with_credentials_console.png`
 
 ---
 
@@ -355,9 +411,16 @@ Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch.
 
 Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In this task, use Maven to package the Java application in `my-pipeline`.
 
+### Remove the Task 4 Example Code
+
+1. Open the `Jenkinsfile` on your `jenkins-jobs` branch.
+
+   - In **Build**, remove the entire `withCredentials` block, including both credential `echo` lines. Remove any `_USR` or `_PSW` echo lines left from the first binding method.
+   - Remove the Task 4 `environment` block containing `NEW_VERSION` and remove the version `echo` in **Build**.
+
 ### Configure Maven in Jenkins
 
-1. Open **Manage Jenkins → Tools** (called **Global Tool Configuration** in the example). In the **Maven** section, reuse the installation named `Maven` if it is already configured. Otherwise, select **Add Maven**, set **Name** to `Maven`, enable **Install automatically**, and select the Maven version you used in [Lab 12, Task 2](../Lab12/README.md#task-2-configure-maven-and-nodejs-in-jenkins) under **Install from Apache**. Select **Save**. If you have a `maven-3` installation from Lab 12, keep it for those jobs.
+2. Open **Manage Jenkins → Tools** (called **Global Tool Configuration** in the example). In the **Maven** section, reuse the installation named `Maven` if it is already configured. Otherwise, select **Add Maven**, set **Name** to `Maven`, enable **Install automatically**, and select the Maven version you used in [Lab 12, Task 2](../Lab12/README.md#task-2-configure-maven-and-nodejs-in-jenkins) under **Install from Apache**. Select **Save**. If you have a `maven-3` installation from Lab 12, keep it for those jobs.
 
    ![Jenkins Global Tool Configuration with a Maven installation named Maven](assets/09-maven-tool-configuration.webp)
 
@@ -365,7 +428,7 @@ Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In t
 
 ### Use Maven in the Jenkinsfile
 
-2. Open the `Jenkinsfile` on your `jenkins-jobs` branch. Remove the `environment` block you added in Task 4. Inside `pipeline`, add this `tools` block immediately after `agent any`:
+3. Inside `pipeline`, add this `tools` block immediately after `agent any`:
 
    ```groovy
    tools {
@@ -375,7 +438,7 @@ Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In t
 
    Jenkins makes the selected installation available on the agent's `PATH`. The name `Maven` must match the name in Jenkins **Tools**.
 
-3. In **Build**, remove the version `echo` from Task 4 and run `mvn package` right after the build message:
+4. In **Build**, run `mvn package` right after the build message:
 
    ```groovy
    stage('Build') {
@@ -386,7 +449,7 @@ Jenkins can run the tools your project uses, such as npm, Gradle, or Maven. In t
    }
    ```
 
-4. Commit the changes to `jenkins-jobs`. In `my-pipeline`, select **Build Now** and open **Console Output**. Look for `mvn package`, the JAR Maven creates under `target/`, and `BUILD SUCCESS`.
+5. Commit the changes to `jenkins-jobs`. In `my-pipeline`, select **Build Now** and open **Console Output**. Look for `mvn package`, the JAR Maven creates under `target/`, and `BUILD SUCCESS`.
 
    - Screenshot as `task5_maven_package_console.png` — show the successful Maven package result.
 
@@ -570,7 +633,7 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
 
 ## Summary
 
-You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs. You then set `NEW_VERSION`, selected the `Maven` tool in the `Jenkinsfile`, and packaged the Java application. You ran the Pipeline with build parameters to control the **Test** stage and choose the values printed by **Deploy**. Finally, you loaded `script.groovy` in `init` and called its functions from `build`, `test`, and `deploy`.
+You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs. You then set `NEW_VERSION` and compared the two credential bindings. After removing the demonstration code, you packaged the Java application with the Jenkins `Maven` tool. You ran the Pipeline with build parameters to control the **Test** stage and choose the values printed by **Deploy**. Finally, you loaded `script.groovy` in `init` and called its functions from `build`, `test`, and `deploy`.
 
 ## Final Submission Checklist
 
@@ -582,11 +645,11 @@ You created `my-pipeline`, loaded the Hello World sample, and switched the job t
 - [ ] I forced the **Test** stage to fail, confirmed that **Deploy** was skipped, and verified that `always` and `failure` ran.
 - [ ] I opened the Jenkins environment variable list and verified that **Test** was skipped with the branch condition.
 - [ ] I verified that **Build** ran on the even build number and was skipped on the odd build number, then removed the condition.
-- [ ] **Build** printed `version: 1.3.0` from the Pipeline environment.
-- [ ] I configured `Maven` in Jenkins and verified that `mvn package` succeeded in **Build**.
+- [ ] **Build** printed `version: 1.3.0`, and I captured the masked output from both credential methods.
+- [ ] I removed the Task 4 example code, configured `Maven` in Jenkins, and verified that `mvn package` succeeded in **Build**.
 - [ ] I ran builds with `EXEC_TESTS` checked and unchecked and verified the version and target messages in **Deploy**.
 - [ ] My `Jenkinsfile` loaded `script.groovy`, and the console shows that the stage functions ran successfully.
-- [ ] All seventeen required screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
+- [ ] All nineteen required screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
 - [ ] `Lab13_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab13` directory is visible in my `DevOps` repository on GitHub.
 
@@ -606,7 +669,9 @@ Submit the URL of your own `DevOps/Labs/Lab13` directory.
 - [Jenkins: Pipeline `error` step](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/#error-error-signal)
 - [Jenkins: Declarative Pipeline `when` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#when)
 - [Jenkins: Pipeline environment variables](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/#using-environment-variables)
+- [Jenkins: Add and use credentials](https://www.jenkins.io/doc/book/using/using-credentials/)
 - [Jenkins: Declarative Pipeline `environment` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#environment)
+- [Jenkins: Credentials Binding and `withCredentials`](https://www.jenkins.io/doc/pipeline/steps/credentials-binding/#withcredentials-bind-credentials-to-variables)
 - [Jenkins: Manage tools](https://www.jenkins.io/doc/book/managing/tools/)
 - [Jenkins: Declarative Pipeline `tools` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#tools)
 - [Jenkins: Declarative Pipeline `parameters` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#parameters)
