@@ -19,7 +19,6 @@ DevOps/
             ├── task1_registry_credentials.png
             ├── task2_pipeline_scm_config.png
             ├── task2_maven_test_console.png
-            ├── task2_maven_package_console.png
             ├── task2_pipeline_result.png
             ├── task2_dockerhub_tag.png
             └── task2_nexus_tag.png
@@ -68,7 +67,6 @@ task1_complete_pipeline_job.png
 task1_registry_credentials.png
 task2_pipeline_scm_config.png
 task2_maven_test_console.png
-task2_maven_package_console.png
 task2_pipeline_result.png
 task2_dockerhub_tag.png
 task2_nexus_tag.png
@@ -238,7 +236,6 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 5. Select **Build Now**. Open **Console Output** and check that `mvn test` reports the test result, `mvn package` creates a JAR in `target/`, and Jenkins builds and pushes `java-maven-app:2.0` to both registries. The **deploy** stage publishes the image.
 
    - Screenshot as `task2_maven_test_console.png` — show the Maven test result and `BUILD SUCCESS` for the test stage.
-   - Screenshot as `task2_maven_package_console.png` — show the JAR path under `target/` and `BUILD SUCCESS` for packaging.
 
 6. Open the run's **Pipeline Overview** or **Stage View** to check the stage results. If neither view is available, use **Console Output** and look for `Finished: SUCCESS`.
 
@@ -257,7 +254,6 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 
 - `task2_pipeline_scm_config.png`
 - `task2_maven_test_console.png`
-- `task2_maven_package_console.png`
 - `task2_pipeline_result.png`
 - `task2_dockerhub_tag.png`
 - `task2_nexus_tag.png`
@@ -273,7 +269,7 @@ You configured a Jenkins Pipeline to read from Git, test and package a Java appl
 - [ ] I created the `complete-pipeline` job and saved credentials with IDs `docker-hub-repo` and `nexus-docker-repo`.
 - [ ] My fork contains the updated `Jenkinsfile` and `script.groovy` on `complete-pipeline`, and Jenkins loads that branch.
 - [ ] Jenkins ran the Maven tests, produced a JAR, and successfully pushed tag `2.0` to both registries.
-- [ ] The eight required screenshots are in `Labs/Lab14/screenshots/` and contain no credentials.
+- [ ] The seven required screenshots are in `Labs/Lab14/screenshots/` and contain no credentials.
 - [ ] I saved `Lab14_Solution.pdf` and pushed my `Labs/Lab14` directory to GitHub.
 
 ## Submission
