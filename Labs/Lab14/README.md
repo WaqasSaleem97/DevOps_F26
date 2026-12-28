@@ -51,16 +51,28 @@ Task 3 will be added later.
 
 ## Screenshot Rules
 
-**Exam evaluation screenshots are not graded.**
+Read these rules before starting.
 
-1. Show your Ubuntu terminal prompt with your registered GitHub username and the `ubuntu` hostname, for example `YourGitHubUsername@ubuntu:~$`. For browser evidence, show the page and its address bar with the terminal visible beside it.
-2. Capture your own work. Keep the required command output, status, or settings readable.
-3. Save the screenshots in `Labs/Lab14/screenshots/` using the filenames below.
-4. Keep passwords and access tokens out of all screenshots, console evidence, and committed files.
+**Exam evaluation screenshots are not graded.** They are for practice only and do not count toward the lab marks.
+
+1. Use an Ubuntu account whose terminal prompt shows your registered GitHub username before `@` and `ubuntu` as the hostname:
+
+   ```text
+   YourGitHubUsername@ubuntu:~$
+   ```
+
+   The spelling must match the `user_name` registered in the Student Marks Portal. The comparison is case-insensitive.
+
+2. For terminal evidence, show your prompt, the requested commands, and the relevant output. For browser evidence, show the page and its address bar with your Ubuntu terminal visible beside it.
+3. Follow the screenshot instruction directly below each step. Group only the commands requested for that screenshot.
+4. Save readable, unedited PNGs inside `Labs/Lab14/screenshots/` with the exact filenames below.
+5. Keep passwords and access tokens out of your screenshots and submission.
+6. Capture your own work. The examples in `assets/` are for guidance.
+7. Commit and push your completed `Labs/Lab14` directory to your `DevOps` repository before the deadline.
 
 ### Required Screenshot Filenames
 
-Tasks 1 and 2 require the following screenshots:
+Tasks 1 and 2 require these seven guided-task screenshots. Save them in `Labs/Lab14/screenshots/`:
 
 ```text
 task1_complete_pipeline_job.png
