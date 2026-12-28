@@ -652,8 +652,6 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
 
    ![Jenkins Stage View showing the Deploy stage paused while waiting for input](assets/11-deploy-paused-for-input.webp)
 
-   The screenshot shows an older Jenkins layout. Continue to use port `8000` on your lab server.
-
    Open the **Select the environment to deploy to** prompt. Choose `dev`, `staging`, or `prod` from **ENV**, then select **Done**. Jenkins makes that choice available as `ENV` for the rest of the stage.
 
    After the build finishes, open **Console Output** to check your selection and `Finished: SUCCESS`. For example, if you chose `staging`, the console prints `Deploying to staging`.
