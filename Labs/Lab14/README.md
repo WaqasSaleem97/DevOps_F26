@@ -286,7 +286,7 @@ Reuse your own fork of [java-maven-app](https://github.com/WaqasSaleem47/java-ma
 
 1. In Jenkins, select **New Item**. Enter `my-multi-branch-pipeline`, select **Multibranch Pipeline**, and click **OK**.
 
-   ![Jenkins New Item screen for creating a pipeline](assets/02-multibranch-new-item.webp)
+   ![Jenkins New Item screen for creating a pipeline](assets/02-multibranch-new-item-cropped.webp)
 
 2. In **Branch Sources**, select **Add source → Git**. Configure the source as follows:
 
