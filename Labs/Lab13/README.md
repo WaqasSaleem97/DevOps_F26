@@ -537,7 +537,7 @@ Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch.
 
 ## Task 7: Load a Groovy Script from the Jenkinsfile
 
-Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functions in a separate Groovy file and let the running Pipeline ask where to deploy.
+Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functions in a separate Groovy file and call them from the Pipeline.
 
 1. In your Java Maven app repository on GitHub, open `jenkins-jobs`. Create [`script.groovy`](assets/task7/script.groovy) at the repository root, next to the `Jenkinsfile`, and commit it to that branch:
 
@@ -560,7 +560,7 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
 
    `return this` lets the Pipeline call the functions defined in the loaded script.
 
-2. Replace your [`Jenkinsfile`](assets/task7/Jenkinsfile) with the complete code below and commit it to the same branch. The `init` stage loads `script.groovy` from the checked-out workspace into `gv`. The other stages call the functions on `gv`. The `input` block in **Deploy** pauses the run before the deployment steps.
+2. Replace your [`Jenkinsfile`](assets/task7/Jenkinsfile) with the complete code below and commit it to the same branch. The `init` stage loads `script.groovy` from the checked-out workspace into `gv`. The other stages call the functions on `gv`.
 
    ```groovy
    def gv
@@ -604,49 +604,59 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
                }
            }
 
-           stage('Deploy') {
-               input {
-                   message 'Select the environment to deploy to'
-                   ok 'Done'
-                   parameters {
-                       choice(
-                           name: 'ENV',
-                           choices: ['dev', 'staging', 'prod']
-                       )
-                   }
-               }
-
+           stage('deploy') {
                steps {
-                   script { gv.deployApp() }
-                   echo "Deploying to ${ENV}"
+                   script {
+                       gv.deployApp()
+                   }
                }
            }
        }
    }
    ```
 
-3. Once both files are on `jenkins-jobs`, open **my-pipeline → Build with Parameters**. Leave **ENVIRONMENT** at `1.1.0`, select **VERSION** `1.2.0`, and check **EXEC_TESTS**. Select **Build**.
-
-4. Open the running build. When Jenkins reaches **Deploy**, it pauses for input.
-
-   ![Jenkins Stage View showing the Deploy stage paused while waiting for input](assets/11-deploy-paused-for-input.webp)
-
-   The screenshot shows an older Jenkins layout. Continue to use port `8000` on your lab server.
-
-   Open the **Select the environment to deploy to** prompt. Choose `dev`, `staging`, or `prod` from **ENV**, then select **Done**. Jenkins makes the selected value available as `ENV` for the rest of the **Deploy** stage.
-
-5. After the build finishes, open **Console Output**. If you chose `staging`, look for the following lines:
+3. Once both files are on `jenkins-jobs`, open **my-pipeline → Build with Parameters**. Leave **ENVIRONMENT** at `1.1.0`, select **VERSION** `1.2.0`, and check **EXEC_TESTS**. Select **Build** and open **Console Output**. Look for these messages and `Finished: SUCCESS`:
 
    ```text
    App 1.1.0...
    building the application...
    testing the application...
    deploying version 1.2.0
-   Deploying to staging
-   Finished: SUCCESS
    ```
 
-   - Screenshot as `task7_groovy_pipeline_console.png` — show the Groovy function messages, the selected deployment environment, and the successful result.
+   - Screenshot as `task7_groovy_pipeline_console.png` — show the messages printed by the Groovy functions and the successful result.
+
+4. **Add deployment input.** After the build in Step 3 succeeds, replace only the `stage('deploy')` block in your `Jenkinsfile` with the block below. Commit the change to `jenkins-jobs`.
+
+   ```groovy
+   stage('Deploy') {
+       input {
+           message 'Select the environment to deploy to'
+           ok 'Done'
+           parameters {
+               choice(
+                   name: 'ENV',
+                   choices: ['dev', 'staging', 'prod']
+               )
+           }
+       }
+
+       steps {
+           script { gv.deployApp() }
+           echo "Deploying to ${ENV}"
+       }
+   }
+   ```
+
+   Select **Build with Parameters** again and use the same values as in Step 3. Open the running build. Jenkins pauses at **Deploy** while it waits for your input.
+
+   ![Jenkins Stage View showing the Deploy stage paused while waiting for input](assets/11-deploy-paused-for-input.webp)
+
+   The screenshot shows an older Jenkins layout. Continue to use port `8000` on your lab server.
+
+   Open the **Select the environment to deploy to** prompt. Choose `dev`, `staging`, or `prod` from **ENV**, then select **Done**. Jenkins makes that choice available as `ENV` for the rest of the stage.
+
+   After the build finishes, open **Console Output** to check your selection and `Finished: SUCCESS`. For example, if you chose `staging`, the console prints `Deploying to staging`.
 
 **Screenshot Required:**
 

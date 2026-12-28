@@ -39,21 +39,11 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
-            input {
-                message 'Select the environment to deploy to'
-                ok 'Done'
-                parameters {
-                    choice(
-                        name: 'ENV',
-                        choices: ['dev', 'staging', 'prod']
-                    )
-                }
-            }
-
+        stage('deploy') {
             steps {
-                script { gv.deployApp() }
-                echo "Deploying to ${ENV}"
+                script {
+                    gv.deployApp()
+                }
             }
         }
     }
