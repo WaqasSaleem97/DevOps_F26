@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab13`  
 **Screenshot directory:** `Labs/Lab13/screenshots`
 
-Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Use Jenkins environment variables to control which stages run, then set a version and try two ways to bind a practice credential. Package the Java app with Maven and run the Pipeline with build parameters. Finally, load a separate Groovy script to run the stage functions.
+Create a Jenkins Pipeline job and load the Hello World sample in the job editor. Then configure the same job to read a `Jenkinsfile` from GitHub. Observe the first build fail because the file is missing, commit the file, and run the pipeline again to verify the Build, Test, and Deploy stages. Then use a `post` block to see which actions run after a successful build and after a deliberate Test failure. Use Jenkins environment variables to control which stages run, then set a version and try two ways to bind a practice credential. Package the Java app with Maven and run the Pipeline with build parameters. Finally, load a separate Groovy script to run the stage functions and prompt for a deployment environment.
 
 ```text
 DevOps/
@@ -50,6 +50,7 @@ The images in `assets/` illustrate the steps. The labels and layout may vary by 
 - Select a Jenkins Maven installation and run `mvn package` in the **Build** stage.
 - Use build parameters to control the **Test** stage and print the selected values in **Deploy**.
 - Load a Groovy script from the workspace and call its functions from Pipeline stages.
+- Use a stage-level `input` prompt to choose a deployment environment during a build.
 
 ## Prerequisites
 
@@ -536,7 +537,7 @@ Continue with `my-pipeline` and the `Jenkinsfile` on your `jenkins-jobs` branch.
 
 ## Task 7: Load a Groovy Script from the Jenkinsfile
 
-Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functions in a separate Groovy file and call them from the Pipeline.
+Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functions in a separate Groovy file and let the running Pipeline ask where to deploy.
 
 1. In your Java Maven app repository on GitHub, open `jenkins-jobs`. Create [`script.groovy`](assets/task7/script.groovy) at the repository root, next to the `Jenkinsfile`, and commit it to that branch:
 
@@ -559,7 +560,7 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
 
    `return this` lets the Pipeline call the functions defined in the loaded script.
 
-2. Replace your [`Jenkinsfile`](assets/task7/Jenkinsfile) with the complete code below and commit it to the same branch. The `init` stage loads `script.groovy` from the checked-out workspace into `gv`. The other stages call the functions on `gv`.
+2. Replace your [`Jenkinsfile`](assets/task7/Jenkinsfile) with the complete code below and commit it to the same branch. The `init` stage loads `script.groovy` from the checked-out workspace into `gv`. The other stages call the functions on `gv`. The `input` block in **Deploy** pauses the run before the deployment steps.
 
    ```groovy
    def gv
@@ -603,27 +604,49 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
                }
            }
 
-           stage('deploy') {
-               steps {
-                   script {
-                       gv.deployApp()
+           stage('Deploy') {
+               input {
+                   message 'Select the environment to deploy to'
+                   ok 'Done'
+                   parameters {
+                       choice(
+                           name: 'ENV',
+                           choices: ['dev', 'staging', 'prod']
+                       )
                    }
+               }
+
+               steps {
+                   script { gv.deployApp() }
+                   echo "Deploying to ${ENV}"
                }
            }
        }
    }
    ```
 
-3. Once both files are on `jenkins-jobs`, open **my-pipeline → Build with Parameters**. Leave **ENVIRONMENT** at `1.1.0`, select **VERSION** `1.2.0`, and check **EXEC_TESTS**. Select **Build** and open **Console Output**. Look for these messages and `Finished: SUCCESS`:
+3. Once both files are on `jenkins-jobs`, open **my-pipeline → Build with Parameters**. Leave **ENVIRONMENT** at `1.1.0`, select **VERSION** `1.2.0`, and check **EXEC_TESTS**. Select **Build**.
+
+4. Open the running build. When Jenkins reaches **Deploy**, it pauses for input.
+
+   ![Jenkins Stage View showing the Deploy stage paused while waiting for input](assets/11-deploy-paused-for-input.webp)
+
+   The screenshot shows an older Jenkins layout. Continue to use port `8000` on your lab server.
+
+   Open the **Select the environment to deploy to** prompt. Choose `dev`, `staging`, or `prod` from **ENV**, then select **Done**. Jenkins makes the selected value available as `ENV` for the rest of the **Deploy** stage.
+
+5. After the build finishes, open **Console Output**. If you chose `staging`, look for the following lines:
 
    ```text
    App 1.1.0...
    building the application...
    testing the application...
    deploying version 1.2.0
+   Deploying to staging
+   Finished: SUCCESS
    ```
 
-   - Screenshot as `task7_groovy_pipeline_console.png` — show the messages printed by the Groovy functions and the successful result.
+   - Screenshot as `task7_groovy_pipeline_console.png` — show the Groovy function messages, the selected deployment environment, and the successful result.
 
 **Screenshot Required:**
 
@@ -633,7 +656,7 @@ Continue with `my-pipeline` and your `jenkins-jobs` branch. Put the stage functi
 
 ## Summary
 
-You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs. You then set `NEW_VERSION` and compared the two credential bindings. After removing the demonstration code, you packaged the Java application with the Jenkins `Maven` tool. You ran the Pipeline with build parameters to control the **Test** stage and choose the values printed by **Deploy**. Finally, you loaded `script.groovy` in `init` and called its functions from `build`, `test`, and `deploy`.
+You created `my-pipeline`, loaded the Hello World sample, and switched the job to Git. You used the build log to identify a missing `Jenkinsfile`, committed it to `jenkins-jobs`, and confirmed that Jenkins checked out the branch and ran each stage. Then you added a `post` block and verified that `always` ran after both builds, while Jenkins ran `success` or `failure` according to the result. You viewed the Jenkins environment variable list, checked when **Test** was skipped, and compared **Build** on consecutive even- and odd-numbered runs. You then set `NEW_VERSION` and compared the two credential bindings. After removing the demonstration code, you packaged the Java application with the Jenkins `Maven` tool. You ran the Pipeline with build parameters to control the **Test** stage and choose the values printed by **Deploy**. Finally, you loaded `script.groovy` in `init`, called its functions from `build`, `test`, and `Deploy`, and selected a deployment environment while the Pipeline was running.
 
 ## Final Submission Checklist
 
@@ -649,6 +672,7 @@ You created `my-pipeline`, loaded the Hello World sample, and switched the job t
 - [ ] I removed the Task 4 example code, configured `Maven` in Jenkins, and verified that `mvn package` succeeded in **Build**.
 - [ ] I ran builds with `EXEC_TESTS` checked and unchecked and verified the version and target messages in **Deploy**.
 - [ ] My `Jenkinsfile` loaded `script.groovy`, and the console shows that the stage functions ran successfully.
+- [ ] I selected a deployment environment in the **Deploy** prompt, and the console shows the selected value.
 - [ ] All nineteen required screenshots use the exact filenames in `Labs/Lab13/screenshots/` and show no secret values.
 - [ ] `Lab13_Solution.pdf` contains my identity, captions, and the required evidence in step order.
 - [ ] My `Labs/Lab13` directory is visible in my `DevOps` repository on GitHub.
@@ -677,6 +701,7 @@ Submit the URL of your own `DevOps/Labs/Lab13` directory.
 - [Jenkins: Declarative Pipeline `parameters` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#parameters)
 - [Jenkins: Handling Pipeline parameters](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/#handling-parameters)
 - [Jenkins: Load a Groovy script from the workspace](https://www.jenkins.io/doc/pipeline/steps/workflow-cps/#load-evaluate-a-groovy-source-file-into-the-pipeline-script)
+- [Jenkins: Declarative Pipeline `input` directive](https://www.jenkins.io/doc/book/pipeline/syntax/#input)
 - [Maven: Build lifecycle and the `package` phase](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html)
 - [Jenkins: Environment variable list page](https://javadoc.jenkins.io/hudson/model/EnvironmentContributor.EnvVarsHtml.html)
 - [Jenkins: Groovy Sandbox and script approval](https://www.jenkins.io/doc/book/managing/script-approval/)
