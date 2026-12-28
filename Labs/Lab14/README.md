@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab14`  
 **Screenshot directory:** `Labs/Lab14/screenshots`
 
-Create a `complete-pipeline` job that loads a Groovy script from Git, runs the Java application's tests, and packages a JAR. Jenkins then builds one Docker image tagged `2.0` and publishes it to Docker Hub and Nexus using separate credentials.
+Create a `complete-pipeline` job that loads a Groovy script from Git, runs the Java application's tests, and packages a JAR. Jenkins then builds one Docker image tagged `2.0` and publishes it to Docker Hub and Nexus using separate credentials. Finally, configure a Multibranch Pipeline for your fork and rescan it to discover a new branch.
 
 ```text
 DevOps/
@@ -21,7 +21,10 @@ DevOps/
             ├── task2_maven_test_console.png
             ├── task2_pipeline_result.png
             ├── task2_dockerhub_tag.png
-            └── task2_nexus_tag.png
+            ├── task2_nexus_tag.png
+            ├── task3_multibranch_git_source.png
+            ├── task3_multibranch_scan_log.png
+            └── task3_multibranch_branch_list.png
 ```
 
 ## Lab Objective
@@ -30,11 +33,12 @@ DevOps/
 - Load a Declarative `Jenkinsfile` and its Groovy functions from the `complete-pipeline` branch.
 - Run Maven tests, package the application, and build and tag its Docker image.
 - Publish and verify `java-maven-app:2.0` in both registries.
+- Discover branches with a `Jenkinsfile` and refresh their child pipelines with a rescan.
 
 ## Prerequisites
 
 - Jenkins is running on your assigned Ubuntu server at `http://YOUR_UBUNTU_IP:8000`. Reuse the Docker setup from [Lab 12, Task 6](../Lab12/README.md#task-6-build-and-push-a-docker-image-from-jenkins), so Jenkins can run Docker commands.
-- The Jenkins Pipeline, Git, and Credentials Binding plugins are installed. The Maven installation is named `Maven` as configured in [Lab 13, Task 5](../Lab13/README.md#task-5-package-the-application-with-maven).
+- The Jenkins Pipeline, Pipeline: Multibranch, Git, and Credentials Binding plugins are installed. The Maven installation is named `Maven` as configured in [Lab 13, Task 5](../Lab13/README.md#task-5-package-the-application-with-maven).
 - You can edit the `java-maven-app` fork you used in [Lab 13, Task 1](../Lab13/README.md#task-1-create-a-jenkins-pipeline-from-git). It has the `jenkins-jobs` branch and the application's `Dockerfile`.
 - You have a `java-maven-app` repository in your Docker Hub namespace and permission to push to the `docker-hosted` repository from [Lab 12, Task 7](../Lab12/README.md#task-7-push-the-docker-image-to-nexus-repository). Nexus uses port `8006` for the web interface and `8007` for the Docker registry.
 
@@ -42,10 +46,9 @@ DevOps/
 
 - [Task 1: Create the Pipeline and Registry Credentials](#task-1-create-the-pipeline-and-registry-credentials)
 - [Task 2: Build and Publish the Application from Git](#task-2-build-and-publish-the-application-from-git)
+- [Task 3: Create and Rescan a Multibranch Pipeline](#task-3-create-and-rescan-a-multibranch-pipeline)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
-
-Task 3 will be added later.
 
 ---
 
@@ -72,7 +75,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Tasks 1 and 2 require these seven guided-task screenshots. Save them in `Labs/Lab14/screenshots/`:
+Tasks 1 through 3 require these ten guided-task screenshots. Save them in `Labs/Lab14/screenshots/`:
 
 ```text
 task1_complete_pipeline_job.png
@@ -82,6 +85,9 @@ task2_maven_test_console.png
 task2_pipeline_result.png
 task2_dockerhub_tag.png
 task2_nexus_tag.png
+task3_multibranch_git_source.png
+task3_multibranch_scan_log.png
+task3_multibranch_branch_list.png
 ```
 
 ## Getting Started
@@ -272,16 +278,68 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 
 ---
 
+## Task 3: Create and Rescan a Multibranch Pipeline
+
+Reuse your own fork of [java-maven-app](https://github.com/WaqasSaleem47/java-maven-app) from Tasks 1 and 2. Jenkins checks each discovered branch for a root `Jenkinsfile` and creates a child pipeline for each branch that has one.
+
+### Configure the Git Branch Source
+
+1. In Jenkins, select **New Item**. Enter `my-multi-branch-pipeline`, select **Multibranch Pipeline**, and click **OK**.
+
+   ![Jenkins New Item screen for creating a pipeline](assets/02-multibranch-new-item.webp)
+
+2. In **Branch Sources**, select **Add source → Git**. Configure the source as follows:
+
+   | Setting | Value |
+   | --- | --- |
+   | Project Repository | The HTTPS clone URL of your own GitHub fork, such as `https://github.com/YOUR_GITHUB_USERNAME/java-maven-app.git` |
+   | Credentials | Choose **- none -** for a public fork. For a private fork, select your GitHub credential. |
+   | Behaviours | Keep or add **Discover branches**. If you add **Filter by name (with regular expression)**, enter `.*` to include all branch names. |
+   | Build Configuration | Select **by Jenkinsfile** and leave **Script Path** set to `Jenkinsfile`. |
+
+   ![Jenkins Git branch source with Discover branches and a branch name filter](assets/03-multibranch-branch-source.webp)
+
+   The example shows the Git configuration fields. Use the URL of your GitHub fork.
+
+3. Before you save, open **Property strategy → All branches get the same properties → Add property → Suppress automatic SCM triggering**. Leave **Branch names to build automatically** set to `^$`, which matches no branch name. This lets Jenkins discover branch jobs without running the image publish stage from Task 2 during indexing.
+
+   - Screenshot as `task3_multibranch_git_source.png` — show the fork URL and **Discover branches** in **Branch Sources**.
+
+### Scan, Review the Branches, and Rescan
+
+4. Select **Save**. Jenkins starts the first scan. If it does not start, select **Scan Multibranch Pipeline Now**. Open **Scan Multibranch Pipeline Log** and look for the repository, the branches Jenkins discovers, and the `Jenkinsfile` check for each branch. A branch without the configured `Jenkinsfile` does not get a child pipeline.
+
+   - Screenshot as `task3_multibranch_scan_log.png` — show repository discovery, the branch checks, and at least one `Jenkinsfile` found.
+
+5. Return to the `my-multi-branch-pipeline` parent project and open **Branches**. Each branch that passes the `Jenkinsfile` check appears as a separate child pipeline. Look for `complete-pipeline` from Task 2.
+
+   ![Jenkins Multibranch Pipeline parent showing separate child jobs in the Branches list](assets/04-multibranch-branch-list.webp)
+
+6. On GitHub, create a branch named `multibranch-scan-demo` from `complete-pipeline` in your fork. It inherits the `Jenkinsfile`. In Jenkins, return to the parent and select **Scan Multibranch Pipeline Now**. Wait for the scan to finish, then confirm the new branch appears in **Branches**.
+
+   - Screenshot as `task3_multibranch_branch_list.png` — show the parent project listing `complete-pipeline` and `multibranch-scan-demo` as separate child pipelines after the rescan.
+
+**Rescanning keeps the Jenkins project synchronized with branch changes.** A scan checks the branches on GitHub again and adds child jobs for newly eligible branches.
+
+**Screenshot Required:**
+
+- `task3_multibranch_git_source.png`
+- `task3_multibranch_scan_log.png`
+- `task3_multibranch_branch_list.png`
+
+---
+
 ## Summary
 
-You configured a Jenkins Pipeline to read from Git, test and package a Java application, and publish the same image as `java-maven-app:2.0` to Docker Hub and Nexus.
+You configured a Jenkins Pipeline to read from Git, test and package a Java application, and publish the same image as `java-maven-app:2.0` to Docker Hub and Nexus. You also created a Multibranch Pipeline and used a rescan to add a child job for a new branch.
 
 ## Final Submission Checklist
 
 - [ ] I created the `complete-pipeline` job and saved credentials with IDs `docker-hub-repo` and `nexus-docker-repo`.
 - [ ] My fork contains the updated `Jenkinsfile` and `script.groovy` on `complete-pipeline`, and Jenkins loads that branch.
 - [ ] Jenkins ran the Maven tests, produced a JAR, and successfully pushed tag `2.0` to both registries.
-- [ ] The seven required screenshots are in `Labs/Lab14/screenshots/` and contain no credentials.
+- [ ] I connected `my-multi-branch-pipeline` to my fork, checked the scan log, and found `multibranch-scan-demo` after rescanning.
+- [ ] The ten required screenshots are in `Labs/Lab14/screenshots/` and contain no credentials.
 - [ ] I saved `Lab14_Solution.pdf` and pushed my `Labs/Lab14` directory to GitHub.
 
 ## Submission
@@ -293,6 +351,8 @@ If Git ignores PDFs in your repository, stage the report with `git add -f Labs/L
 ## Official References
 
 - [Jenkins: Using a Jenkinsfile](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/)
+- [Jenkins: Create and scan a Multibranch Pipeline](https://www.jenkins.io/doc/book/pipeline/multibranch/#creating-a-multibranch-pipeline)
+- [Jenkins Branch API: Suppress automatic SCM triggering](https://javadoc.jenkins.io/plugin/branch-api/jenkins/branch/NoTriggerBranchProperty.html)
 - [Jenkins: Load a Groovy script](https://www.jenkins.io/doc/pipeline/steps/workflow-cps/#load-evaluate-a-groovy-source-file-into-the-pipeline-script)
 - [Jenkins: Credentials Binding](https://www.jenkins.io/doc/pipeline/steps/credentials-binding/)
 - [Docker: Create a personal access token](https://docs.docker.com/security/access-tokens/personal-access-tokens/)
