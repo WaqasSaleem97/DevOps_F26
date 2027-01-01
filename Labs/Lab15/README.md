@@ -92,10 +92,9 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    git clone https://github.com/<github-username>/jenkins-shared-library.git
    cd jenkins-shared-library
    mkdir -p src/com/example vars
-   touch .gitignore src/com/example/.gitkeep
    ```
 
-   `vars/` holds the steps that a Pipeline can call. `src/com/example/` will hold classes in the `com.example` package. The empty `.gitkeep` file makes sure Git includes that directory in this first commit.
+   `vars/` holds the steps that a Pipeline can call. Leave `src/com/example/` empty for now. Its Groovy classes will be added in a later task.
 
 ### Add the Shared Library Steps
 
@@ -123,10 +122,10 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 
    Replace `<dockerhub-username>` with your Docker Hub username and `<NEXUS_HOST>` with your Nexus server's hostname or IP address. The `docker tag` line uses the `3.0` image built by the previous line and tags it as `3.0` for Nexus. The starter imports `com.example.Docker`, which still needs to be added under `src/com/example/` before you run `buildImage`. For this task, only commit and register the library.
 
-3. Commit and push the files to `main` from the `jenkins-shared-library` repository:
+3. Commit and push both scripts to `main` from the `jenkins-shared-library` repository:
 
    ```bash
-   git add .gitignore src/com/example/.gitkeep vars/buildJar.groovy vars/buildImage.groovy
+   git add vars/buildJar.groovy vars/buildImage.groovy
    git commit -m "Add Jenkins shared library steps"
    git push -u origin main
    ```
@@ -165,7 +164,7 @@ You created a GitHub repository for reusable Pipeline steps, committed the Maven
 
 ## Final Submission Checklist
 
-- [ ] My `jenkins-shared-library` repository contains `.gitignore`, `src/com/example/`, and both `vars/` scripts on `main`.
+- [ ] My `jenkins-shared-library` repository contains both `vars/` scripts on `main`.
 - [ ] Both Docker commands consistently use image tag `3.0`.
 - [ ] Jenkins lists `jenkins-shared-library` with `main` as its default version and Modern SCM pointing to my GitHub repository.
 - [ ] The two Task 1 screenshots are in `Labs/Lab15/screenshots/` and contain no credentials.
