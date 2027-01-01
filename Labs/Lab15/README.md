@@ -5,7 +5,7 @@
 **Submission directory:** `Labs/Lab15`  
 **Screenshot directory:** `Labs/Lab15/screenshots`
 
-Create a separate GitHub repository for reusable Jenkins Pipeline steps. Store the Maven packaging and Docker build steps under `vars/`, register the library in Jenkins, and call its steps from the `jenkins-shared-lib` branch of your Java Maven application.
+Create a separate GitHub repository for reusable Jenkins Pipeline steps. Store the Maven packaging and Docker build steps under `vars/`, register the library in Jenkins, and call its steps from the `jenkins-shared-lib` branch of your Java Maven application. Then move the Docker operations into a shared Groovy class.
 
 ```text
 DevOps/
@@ -28,6 +28,7 @@ DevOps/
 - Define reusable steps to package the Java application with Maven and build and tag its Docker image as `3.0`.
 - Configure Jenkins to retrieve the library from the `main` branch using Modern SCM.
 - Load the library in a Multibranch Pipeline, then pass an image tag to reuse the build step.
+- Use a shared Docker class to build, tag, and publish the `5.0` image to both registries.
 
 ## Prerequisites
 
@@ -40,7 +41,8 @@ DevOps/
 
 - [Task 1: Create and Register a Jenkins Shared Library](#task-1-create-and-register-a-jenkins-shared-library)
 - [Task 2: Use the Shared Library in a Multibranch Pipeline](#task-2-use-the-shared-library-in-a-multibranch-pipeline)
-- [Task 3: Continue](#task-3-continue)
+- [Task 3: Build and Push Images with a Shared Docker Class](#task-3-build-and-push-images-with-a-shared-docker-class)
+- [Task 4: Continue](#task-4-continue)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -266,18 +268,136 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 
 ---
 
-## Task 3: Continue
+## Task 3: Build and Push Images with a Shared Docker Class
+
+### Add the Docker Class and Shared Steps
+
+1. In your `jenkins-shared-library` repository on `main`, create [`src/com/example/Docker.groovy`](assets/task3/jenkins-shared-library/src/com/example/Docker.groovy). Create the `src/com/example/` directory first if it is missing from your checkout.
+
+   ```groovy
+   #!/usr/bin/env groovy
+   package com.example
+
+   class Docker implements Serializable {
+       def script
+
+       Docker(script) {
+           this.script = script
+       }
+
+       def buildDockerImage(String imageName) {
+           script.echo "building the docker image..."
+           script.sh "docker build -t <dockerhub-username>/$imageName ."
+           script.sh "docker tag <dockerhub-username>/$imageName <NEXUS_HOST>:8007/$imageName"
+       }
+
+       def dockerLogin() {
+           script.withCredentials([script.usernamePassword(
+               credentialsId: 'docker-hub-repo',
+               passwordVariable: 'PASS',
+               usernameVariable: 'USER'
+           )]) {
+               script.sh 'echo "$PASS" | docker login -u "$USER" --password-stdin'
+           }
+
+           script.withCredentials([script.usernamePassword(
+               credentialsId: 'nexus-docker-repo',
+               passwordVariable: 'NEXUS_PASS',
+               usernameVariable: 'NEXUS_USER'
+           )]) {
+               script.sh 'echo "$NEXUS_PASS" | docker login -u "$NEXUS_USER" --password-stdin <NEXUS_HOST>:8007'
+           }
+       }
+
+       def dockerPush(String imageName) {
+           script.sh "docker push <dockerhub-username>/$imageName"
+           script.sh "docker push <NEXUS_HOST>:8007/$imageName"
+       }
+   }
+   ```
+
+   Replace `<dockerhub-username>` and `<NEXUS_HOST>` with the values you used earlier in this lab. The class uses your existing `docker-hub-repo` and `nexus-docker-repo` Jenkins credentials from [Lab 14](../Lab14/README.md#task-1-create-the-pipeline-and-registry-credentials). The shell expands the password variables inside each credential block.
+
+2. Replace [`vars/buildImage.groovy`](assets/task3/jenkins-shared-library/vars/buildImage.groovy) with this code:
+
+   ```groovy
+   #!/usr/bin/env groovy
+   import com.example.Docker
+   def call(String imageName) {
+       return new Docker(this).buildDockerImage(imageName)
+   }
+   ```
+
+3. Create [`vars/dockerLogin.groovy`](assets/task3/jenkins-shared-library/vars/dockerLogin.groovy):
+
+   ```groovy
+   #!/usr/bin/env groovy
+   import com.example.Docker
+   def call() {
+       return new Docker(this).dockerLogin()
+   }
+   ```
+
+4. Create [`vars/dockerPush.groovy`](assets/task3/jenkins-shared-library/vars/dockerPush.groovy):
+
+   ```groovy
+   #!/usr/bin/env groovy
+   import com.example.Docker
+   def call(String imageName) {
+       return new Docker(this).dockerPush(imageName)
+   }
+   ```
+
+   Each file in `vars/` passes its Pipeline context to `Docker` through `new Docker(this)`. The class uses that context to call Jenkins steps such as `sh` and `withCredentials`.
+
+5. Commit and push the class and shared steps to `main` in `jenkins-shared-library`:
+
+   ```bash
+   git add src/com/example/Docker.groovy vars/buildImage.groovy vars/dockerLogin.groovy vars/dockerPush.groovy
+   git commit -m "Move Docker operations into a shared library class"
+   git push origin main
+   ```
+
+### Use the Shared Steps in the Jenkinsfile
+
+1. In the `java-maven-app` repository, open `Jenkinsfile` on the `jenkins-shared-lib` branch. In the **build image** stage, replace `buildImage 'java-maven-app:4.0'` with:
+
+   ```groovy
+   buildImage 'java-maven-app:5.0'
+   ```
+
+2. In the **deploy** stage, replace `gv.deployApp()` with these two calls, in order:
+
+   ```groovy
+   dockerLogin()
+   dockerPush 'java-maven-app:5.0'
+   ```
+
+   Compare your changes with the [complete `5.0` Jenkinsfile](assets/task3/Jenkinsfile). Jenkins logs in to Docker Hub and Nexus before pushing the same `5.0` image to both registries.
+
+3. Commit and push `Jenkinsfile` to `jenkins-shared-lib`:
+
+   ```bash
+   git add Jenkinsfile
+   git commit -m "Build and push java-maven-app 5.0 with shared Docker steps"
+   git push origin jenkins-shared-lib
+   ```
+
+---
+
+## Task 4: Continue
 
 ## Summary
 
-You registered a Shared Library and used its Maven and Docker steps in the `jenkins-shared-lib` child job. The first run used a fixed tag, `3.0`. The second run passed `java-maven-app:4.0` as an argument to the same build step.
+You registered a Shared Library and used its Maven and Docker steps in the `jenkins-shared-lib` child job. The first run used a fixed tag, `3.0`. The second run passed `java-maven-app:4.0` as an argument to the same build step. In Task 3, you moved the Docker commands into `com.example.Docker` and configured the pipeline to build and push `java-maven-app:5.0` through the shared steps.
 
 ## Final Submission Checklist
 
-- [ ] My `jenkins-shared-library` repository contains both `vars/` scripts on `main`.
+- [ ] My `jenkins-shared-library` repository contains the shared steps in `vars/` and the `com.example.Docker` class on `main`.
 - [ ] I verified the fixed `3.0` tag on the first run and the parameterized `4.0` tag on the second run.
 - [ ] Jenkins lists `jenkins-shared-library` with `main` as its default version and Modern SCM pointing to my GitHub repository.
 - [ ] `my-multi-branch-pipeline` shows the `jenkins-shared-lib` child job, and I manually ran the updated pipeline.
+- [ ] My `jenkins-shared-lib` Jenkinsfile uses the shared Docker steps to build and push `java-maven-app:5.0`.
 - [ ] The five screenshots for Tasks 1 and 2 are in `Labs/Lab15/screenshots/` and contain no credentials.
 - [ ] I saved `Lab15_Solution.pdf` and pushed my `Labs/Lab15` directory to GitHub.
 
@@ -292,4 +412,5 @@ If Git ignores PDFs in your repository, stage the report with `git add -f Labs/L
 - [Jenkins: Extending with Shared Libraries](https://www.jenkins.io/doc/book/pipeline/shared-libraries/)
 - [Jenkins: Pipeline Groovy Libraries plugin](https://plugins.jenkins.io/pipeline-groovy-lib/)
 - [Jenkins: Branches and pull requests](https://www.jenkins.io/doc/book/pipeline/multibranch/)
+- [Jenkins: Credentials Binding](https://www.jenkins.io/doc/pipeline/steps/credentials-binding/)
 - [Docker: Tag an image](https://docs.docker.com/reference/cli/docker/image/tag/)
