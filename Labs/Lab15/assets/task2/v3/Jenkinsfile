@@ -45,7 +45,7 @@ pipeline {
         stage("deploy") {
             steps {
                 script {
-                    gv.deployApp('java-maven-app:3.0')
+                    gv.deployApp()
                 }
             }
         }

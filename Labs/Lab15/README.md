@@ -18,7 +18,6 @@ DevOps/
             ├── task1_shared_library_repository.png
             ├── task1_jenkins_shared_library_config.png
             ├── task2_shared_library_branch.png
-            ├── task2_shared_library_overview.png
             ├── task2_shared_library_console_3_0.png
             └── task2_shared_library_console_4_0.png
 ```
@@ -70,13 +69,12 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Tasks 1 and 2 require these six screenshots. Save them in `Labs/Lab15/screenshots/`:
+Tasks 1 and 2 require these five screenshots. Save them in `Labs/Lab15/screenshots/`:
 
 ```text
 task1_shared_library_repository.png
 task1_jenkins_shared_library_config.png
 task2_shared_library_branch.png
-task2_shared_library_overview.png
 task2_shared_library_console_3_0.png
 task2_shared_library_console_4_0.png
 ```
@@ -180,7 +178,7 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    git checkout -b jenkins-shared-lib origin/jenkins-jobs
    ```
 
-2. Use the [Lab 14 Jenkinsfile](../Lab14/assets/task2/Jenkinsfile) and [Lab 14 script.groovy](../Lab14/assets/task2/script.groovy) as the starting files at the root of the new branch. The `jenkins-jobs` branch may still have the earlier Lab 13 pipeline. Replace the first `def gv` line in `Jenkinsfile` with this header:
+2. Copy your [Lab 14 Jenkinsfile](../Lab14/assets/task2/Jenkinsfile) and [Lab 14 script.groovy](../Lab14/assets/task2/script.groovy) from `complete-pipeline` to the root of `jenkins-shared-lib`. Reuse the same registry values you used in Lab 14. Replace the first `def gv` line in `Jenkinsfile` with this header:
 
    ```groovy
    #!/usr/bin/env groovy
@@ -191,27 +189,11 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    `@Library` attaches to the `def gv` declaration on the next line, so there is no `_` placeholder.
 
 3. In the **build jar** stage, replace `gv.buildJar()` with `buildJar()`. In the **build image** stage, replace `gv.buildImage()` with `buildImage()`.
+4. **Remove the old build functions.** In `script.groovy`, delete only the `buildJar()` and `buildImage()` definitions. Keep `runTest()`, `deployApp()`, and `return this`. Compare your edits with the [Jenkinsfile](assets/task2/v3/Jenkinsfile) and [script.groovy](assets/task2/script.groovy) examples.
 
-4. **Remove the old build functions.** In `script.groovy`, delete `buildJar()` and `buildImage()`. The shared library now provides both steps. Leave `runTest()` and `return this` in place.
+### Run the Pipeline and View the Output
 
-5. **Update the push commands.** In `script.groovy`, change `def deployApp()` to `def deployApp(String imageName)`. Inside the existing credential blocks, replace only the two push lines:
-
-   | Registry | Push step |
-   | --- | --- |
-   | Docker Hub | `sh "docker push <dockerhub-username>/$imageName"` |
-   | Nexus | `sh "docker push <NEXUS_HOST>:8007/$imageName"` |
-
-   Keep the login commands. Replace `<dockerhub-username>` and `<NEXUS_HOST>` with the values you used in Task 1. Compare your file with the [updated `script.groovy`](assets/task2/script.groovy).
-
-6. **Pass the tag from the pipeline.** In the **deploy** stage of `Jenkinsfile`, replace `gv.deployApp()` with:
-
-   ```groovy
-   gv.deployApp('java-maven-app:3.0')
-   ```
-
-   This passes the tag that `buildImage()` built. Compare your file with the [complete `3.0` Jenkinsfile](assets/task2/v3/Jenkinsfile).
-
-7. Commit and push `Jenkinsfile` and `script.groovy` to `jenkins-shared-lib`:
+5. **Commit and push** `Jenkinsfile` and `script.groovy` to `jenkins-shared-lib` in your `java-maven-app` repository:
 
    ```bash
    git add Jenkinsfile script.groovy
@@ -219,14 +201,15 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    git push -u origin jenkins-shared-lib
    ```
 
-8. In Jenkins, open the **my-multi-branch-pipeline** parent job from [Lab 14, Task 3](../Lab14/README.md#task-3-create-and-rescan-a-multibranch-pipeline) and select **Scan Multibranch Pipeline Now**. When the scan finishes, open **Branches** and look for `jenkins-shared-lib`.
+6. In Jenkins, open **my-multi-branch-pipeline** from [Lab 14, Task 3](../Lab14/README.md#task-3-create-and-rescan-a-multibranch-pipeline) and select **Scan Multibranch Pipeline Now**. When the scan finishes, look for the `jenkins-shared-lib` child job under **Branches**.
 
    - Screenshot as `task2_shared_library_branch.png` — show the new child job under **my-multi-branch-pipeline**.
 
-9. Open the `jenkins-shared-lib` child job. Select **Build Now** if the scan did not start a build. When it finishes, open **Pipeline Overview** and **Console Output**. Check that Jenkins loaded `jenkins-shared-library` from `main`, ran `mvn package`, and built and pushed `java-maven-app:3.0`.
+7. Open `jenkins-shared-lib` and select **Build Now** if the scan did not start a build. Open the run's **Pipeline Overview** and **Console Output**. Look for the shared library load, `mvn package`, and the Docker build and tag commands for `java-maven-app:3.0`.
 
-   - Screenshot as `task2_shared_library_overview.png` — show the completed stages for the `jenkins-shared-lib` build.
-   - Screenshot as `task2_shared_library_console_3_0.png` — show the `3.0` image in the Jenkins console.
+   `gv.deployApp()` still uses the Lab 14 deployment settings, including its `2.0` tag. Check the new tag in the **build image** output.
+
+   - Screenshot as `task2_shared_library_console_3_0.png` — show the Docker build and tag commands for `3.0` in **Console Output**.
 
 ### Pass Image `4.0` to the Shared Step
 
@@ -267,9 +250,9 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    buildImage 'java-maven-app:4.0'
    ```
 
-5. In the **deploy** stage, change the call to `gv.deployApp('java-maven-app:4.0')` so it pushes the same `4.0` image produced by the build stage. Compare your edits with the [complete `4.0` Jenkinsfile](assets/task2/v4/Jenkinsfile).
+   This is the only change to the `4.0` [Jenkinsfile](assets/task2/v4/Jenkinsfile).
 
-6. Commit and push `Jenkinsfile`:
+5. Commit and push `Jenkinsfile` on `jenkins-shared-lib`:
 
    ```bash
    git add Jenkinsfile
@@ -277,7 +260,7 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    git push origin jenkins-shared-lib
    ```
 
-7. After both repositories are updated, open **my-multi-branch-pipeline → jenkins-shared-lib** and select **Build Now**. Open **Console Output** and check that the Maven message includes `jenkins-shared-lib` and the Docker commands use `java-maven-app:4.0` for both registries.
+6. After both repositories are updated, open **my-multi-branch-pipeline → jenkins-shared-lib** and select **Build Now** to trigger the pipeline manually. Open **Console Output** and check that the Maven message includes `jenkins-shared-lib` and the **build image** stage builds and tags `java-maven-app:4.0`.
 
    - Screenshot as `task2_shared_library_console_4_0.png` — show the `4.0` image in the console for the manually triggered run.
 
@@ -295,7 +278,7 @@ You registered a Shared Library and used its Maven and Docker steps in the `jenk
 - [ ] I verified the fixed `3.0` tag on the first run and the parameterized `4.0` tag on the second run.
 - [ ] Jenkins lists `jenkins-shared-library` with `main` as its default version and Modern SCM pointing to my GitHub repository.
 - [ ] `my-multi-branch-pipeline` shows the `jenkins-shared-lib` child job, and I manually ran the updated pipeline.
-- [ ] The six screenshots for Tasks 1 and 2 are in `Labs/Lab15/screenshots/` and contain no credentials.
+- [ ] The five screenshots for Tasks 1 and 2 are in `Labs/Lab15/screenshots/` and contain no credentials.
 - [ ] I saved `Lab15_Solution.pdf` and pushed my `Labs/Lab15` directory to GitHub.
 
 ## Submission

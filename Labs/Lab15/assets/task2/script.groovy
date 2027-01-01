@@ -3,16 +3,16 @@ def runTest() {
     sh 'mvn test'
 }
 
-def deployApp(String imageName) {
+def deployApp() {
     echo 'deploying the application...'
     withCredentials([usernamePassword(credentialsId: 'docker-hub-repo', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
         sh 'echo "$PASS" | docker login -u "$USER" --password-stdin'
-        sh "docker push <dockerhub-username>/$imageName"
+        sh 'docker push <dockerhub-username>/java-maven-app:2.0'
     }
 
     withCredentials([usernamePassword(credentialsId: 'nexus-docker-repo', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
         sh 'echo "$PASS" | docker login -u "$USER" --password-stdin <NEXUS_HOST>:8007'
-        sh "docker push <NEXUS_HOST>:8007/$imageName"
+        sh 'docker push <NEXUS_HOST>:8007/java-maven-app:2.0'
     }
 }
 
