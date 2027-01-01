@@ -19,7 +19,9 @@ DevOps/
             ├── task1_jenkins_shared_library_config.png
             ├── task2_shared_library_branch.png
             ├── task2_shared_library_console_3_0.png
-            └── task2_shared_library_console_4_0.png
+            ├── task2_shared_library_console_4_0.png
+            ├── task3_docker_class_console_5_0.png
+            └── task4_dynamic_library_console_5_0.png
 ```
 
 ## Lab Objective
@@ -29,6 +31,7 @@ DevOps/
 - Configure Jenkins to retrieve the library from the `main` branch using Modern SCM.
 - Load the library in a Multibranch Pipeline, then pass an image tag to reuse the build step.
 - Use a shared Docker class to build, tag, and publish the `5.0` image to both registries.
+- Load the shared library directly from Git using the `library` step and Modern SCM.
 
 ## Prerequisites
 
@@ -42,7 +45,7 @@ DevOps/
 - [Task 1: Create and Register a Jenkins Shared Library](#task-1-create-and-register-a-jenkins-shared-library)
 - [Task 2: Use the Shared Library in a Multibranch Pipeline](#task-2-use-the-shared-library-in-a-multibranch-pipeline)
 - [Task 3: Build and Push Images with a Shared Docker Class](#task-3-build-and-push-images-with-a-shared-docker-class)
-- [Task 4: Continue](#task-4-continue)
+- [Task 4: Load the Shared Library Directly from Git](#task-4-load-the-shared-library-directly-from-git)
 - [Final Submission Checklist](#final-submission-checklist)
 - [Submission](#submission)
 
@@ -71,7 +74,7 @@ Read these rules before starting.
 
 ### Required Screenshot Filenames
 
-Tasks 1 and 2 require these five screenshots. Save them in `Labs/Lab15/screenshots/`:
+Tasks 1 through 4 require these seven screenshots. Save them in `Labs/Lab15/screenshots/`:
 
 ```text
 task1_shared_library_repository.png
@@ -79,6 +82,8 @@ task1_jenkins_shared_library_config.png
 task2_shared_library_branch.png
 task2_shared_library_console_3_0.png
 task2_shared_library_console_4_0.png
+task3_docker_class_console_5_0.png
+task4_dynamic_library_console_5_0.png
 ```
 
 ## Getting Started
@@ -97,7 +102,7 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 
 ### Create the GitHub Repository
 
-1. On GitHub, select **New repository**. Name it `jenkins-shared-library`, initialize it with a README, and create it. Confirm that its default branch is `main`.
+1. On GitHub, select **New repository**. Name it `jenkins-shared-library`, set its visibility to **Public**, initialize it with a README, and create it. Confirm that its default branch is `main`.
 2. On Ubuntu, clone your new repository. Replace `<github-username>` with your GitHub username before running the command. If you use SSH for GitHub, use the SSH clone URL shown by GitHub.
 
    ```bash
@@ -163,7 +168,7 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
 
    Select **Modern SCM** to reveal the Git fields below the options shown here.
 
-3. Select your Jenkins GitHub credential if the repository is private. For a public repository, you can leave **Credentials** unset. Click **Save**, then reopen the configuration and confirm that the settings were saved.
+3. Leave **Credentials** unset because the shared library repository is public. Click **Save**, then reopen the configuration and confirm that the settings were saved.
 
    Use a repository you control for the trusted library. Limit write access because Jenkins runs trusted library code outside the Groovy sandbox.
 
@@ -383,22 +388,56 @@ If your `DevOps` checkout is stored elsewhere, use its actual path.
    git push origin jenkins-shared-lib
    ```
 
+4. In Jenkins, open **my-multi-branch-pipeline → jenkins-shared-lib** and select **Build Now**. Open the new build's **Console Output**. Check that Jenkins built and tagged `java-maven-app:5.0`, pushed it to Docker Hub and Nexus, and reported `Finished: SUCCESS`.
+
+   - Screenshot as `task3_docker_class_console_5_0.png` — show the `5.0` Docker build and push output.
+
 ---
 
-## Task 4: Continue
+## Task 4: Load the Shared Library Directly from Git
+
+1. Finish the Task 3 build and capture its console output. In Jenkins, go to **Manage Jenkins → System → Global Trusted Pipeline Libraries** (called **Global Pipeline Libraries** in the older interface). Remove the `jenkins-shared-library` entry you added in Task 1, then select **Save**.
+
+2. In `java-maven-app`, open `Jenkinsfile` on the `jenkins-shared-lib` branch. Replace the `@Library` header with the following. Keep a single `def gv` declaration after the `library` step:
+
+   ```groovy
+   #!/usr/bin/env groovy
+   library identifier: 'jenkins-shared-library@main', retriever: modernSCM(
+       [$class: 'GitSCMSource',
+           remote: 'https://github.com/<github-username>/jenkins-shared-library.git'
+       ]
+   )
+
+   def gv
+   ```
+
+   Replace `<github-username>` with the GitHub account that owns your `jenkins-shared-library` repository. The repository is public, so Jenkins can fetch it without a Git credential. The `@main` in `identifier` tells Jenkins which branch to load. See the [complete Task 4 Jenkinsfile](assets/task4/Jenkinsfile).
+
+3. Commit and push the updated `Jenkinsfile` to `jenkins-shared-lib`:
+
+   ```bash
+   git add Jenkinsfile
+   git commit -m "Load the shared library directly from Git"
+   git push origin jenkins-shared-lib
+   ```
+
+4. In Jenkins, open **my-multi-branch-pipeline → jenkins-shared-lib** and select **Build Now**. Open the new build's **Console Output**. Check that Jenkins loads `jenkins-shared-library@main` from your GitHub URL and still builds and pushes `java-maven-app:5.0`.
+
+   - Screenshot as `task4_dynamic_library_console_5_0.png` — show the library load in `Console Output`, including `jenkins-shared-library@main` and your GitHub library URL.
 
 ## Summary
 
-You registered a Shared Library and used its Maven and Docker steps in the `jenkins-shared-lib` child job. The first run used a fixed tag, `3.0`. The second run passed `java-maven-app:4.0` as an argument to the same build step. In Task 3, you moved the Docker commands into `com.example.Docker` and configured the pipeline to build and push `java-maven-app:5.0` through the shared steps.
+You registered a Shared Library and used its Maven and Docker steps in the `jenkins-shared-lib` child job. The first run used a fixed tag, `3.0`. The second run passed `java-maven-app:4.0` as an argument to the same build step. In Task 3, you moved the Docker commands into `com.example.Docker` and verified the `5.0` build and push in the console. In Task 4, you removed the original Jenkins library registration and loaded the public GitHub library directly from the Jenkinsfile.
 
 ## Final Submission Checklist
 
 - [ ] My `jenkins-shared-library` repository contains the shared steps in `vars/` and the `com.example.Docker` class on `main`.
 - [ ] I verified the fixed `3.0` tag on the first run and the parameterized `4.0` tag on the second run.
-- [ ] Jenkins lists `jenkins-shared-library` with `main` as its default version and Modern SCM pointing to my GitHub repository.
+- [ ] I registered `jenkins-shared-library` with Modern SCM and default version `main` in Task 1, then removed that registration in Task 4.
 - [ ] `my-multi-branch-pipeline` shows the `jenkins-shared-lib` child job, and I manually ran the updated pipeline.
 - [ ] My `jenkins-shared-lib` Jenkinsfile uses the shared Docker steps to build and push `java-maven-app:5.0`.
-- [ ] The five screenshots for Tasks 1 and 2 are in `Labs/Lab15/screenshots/` and contain no credentials.
+- [ ] The Task 4 build loads `jenkins-shared-library@main` directly from my public GitHub repository.
+- [ ] The seven screenshots for Tasks 1 through 4 are in `Labs/Lab15/screenshots/` and contain no credentials.
 - [ ] I saved `Lab15_Solution.pdf` and pushed my `Labs/Lab15` directory to GitHub.
 
 ## Submission
@@ -410,6 +449,7 @@ If Git ignores PDFs in your repository, stage the report with `git add -f Labs/L
 ## Official References
 
 - [Jenkins: Extending with Shared Libraries](https://www.jenkins.io/doc/book/pipeline/shared-libraries/)
+- [Jenkins: Dynamic retrieval of a Shared Library](https://www.jenkins.io/doc/book/pipeline/shared-libraries/#dynamic-retrieval)
 - [Jenkins: Pipeline Groovy Libraries plugin](https://plugins.jenkins.io/pipeline-groovy-lib/)
 - [Jenkins: Branches and pull requests](https://www.jenkins.io/doc/book/pipeline/multibranch/)
 - [Jenkins: Credentials Binding](https://www.jenkins.io/doc/pipeline/steps/credentials-binding/)
